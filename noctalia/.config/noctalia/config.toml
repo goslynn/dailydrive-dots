@@ -9,9 +9,12 @@ order = [ "topbar", "bottombar" ]
     auto_hide_delay_ms = 600
     background_opacity = 0.0
     capsule = true
+    capsule_border = "outline"
+    capsule_border_width = 1.0
     capsule_fill = "surface_variant"
-    capsule_padding = 10.0
-    capsule_thickness = 0.84999999999999998
+    capsule_opacity = 0.90000000000000002
+    capsule_padding = 4.0
+    capsule_thickness = 0.75
     center = [ "vgonz/minimized:bar" ]
     compositor_blur = false
     concave_edge_corners = false
@@ -26,7 +29,7 @@ order = [ "topbar", "bottombar" ]
     shadow = false
     show_on_workspace_switch = false
     start = []
-    thickness = 80
+    thickness = 56
 
     [bar.topbar]
     center = [ "date", "text_2", "clock" ]

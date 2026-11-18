@@ -8,6 +8,9 @@
 -- VISIBLE windows the strip scrolls: mouse wheel or chevron clicks, and the
 -- switcher keeps its selection in view.
 --
+-- The focused icon (under the pointer, or the switcher's pick) grows inside
+-- its slot. Slots never change size, so nothing around it moves.
+--
 -- Restoring goes back through Hyprland's own Lua (minimize.lua's M.restore via
 -- `hyprctl eval`) so the "move to the workspace you are on, then focus" logic
 -- lives in one place.
@@ -17,10 +20,17 @@
 
 local WORKSPACE = "special:minimized"
 local BAR = "bottombar"
-local ICON_SIZE = 20
-local SLOT = 30 -- icon plus its selection padding
+local ICON_SIZE = 20 -- resting
+local ICON_GROW = 28 -- focused
+local SLOT = 32 -- room for the grown icon
 local VISIBLE = 6
-local GAP = 6
+local GAP = 4
+local GROW_MS = 140
+local FRAME_MS = 16
+local IDLE_MS = 60000
+-- How long the bar takes to slide away once auto-hide kicks in. bar-hide is
+-- only sent after it, since bar-hide itself just drops the surface.
+local SLIDE_MS = 450
 
 local icons = {} -- class -> icon path (or false when nothing resolves)
 local windows = {} -- { address, class, title }, newest first
@@ -37,46 +47,44 @@ local switchSeq = 0
 local switchOffset = 0
 local endedSession = 0 -- highest session committed or cancelled
 
--- A cache miss in appIconPath scans the icon directories. For a class with
--- no desktop entry that scan can blow noctalia's per-callback CPU budget on
--- its own, and the error aborts whatever callback it ran in. So render()
--- never looks icons up: it shows the fallback glyph for unknown classes and
--- queues them, and each one is resolved in a callback of its own (pcall'd;
--- a failed lookup just keeps the glyph), followed by a fresh render.
-local iconQueue = {} -- classes waiting for a lookup, in order
-local queued = {} -- class -> true while in iconQueue
-local resolving = false
-local render
+local hoveredSlot = nil -- address of the slot under the pointer
 
-local function resolveNextIcon()
-  local class = table.remove(iconQueue, 1)
-  if not class then
-    resolving = false
+local render
+local draw
+
+-- Icons come from icon.sh, not noctalia.appIconPath: a cache miss there scans
+-- whole icon themes, which with Papirus exceeds noctalia's per-callback CPU
+-- budget. That error is not catchable; it killed the callback, the queue
+-- behind it stalled, and windows kept the fallback glyph until something
+-- happened to retry. Unknown classes are batched into one script run; until
+-- it answers they show the glyph.
+local resolving = {} -- class -> true while icon.sh is looking it up
+
+local function resolveIcons()
+  local argv = { "sh", `{noctalia.pluginDir()}/icon.sh` }
+  local asked = {}
+  for _, w in ipairs(windows) do
+    local class = w.class
+    if class ~= "" and icons[class] == nil and not resolving[class] then
+      resolving[class] = true
+      table.insert(asked, class)
+      table.insert(argv, class)
+    end
+  end
+  if #asked == 0 then
     return
   end
-  queued[class] = nil
-  local ok, path = pcall(noctalia.appIconPath, class, ICON_SIZE * 2)
-  icons[class] = (ok and path) or false
-  noctalia.runAsync({ "true" }, function()
-    render()
-    noctalia.runAsync({ "true" }, resolveNextIcon)
-  end)
-end
-
-local function iconFor(class)
-  local cached = icons[class]
-  if cached == nil then
-    if not queued[class] then
-      queued[class] = true
-      table.insert(iconQueue, class)
+  noctalia.runAsync(argv, function(result)
+    for _, class in ipairs(asked) do
+      resolving[class] = nil
     end
-    if not resolving then
-      resolving = true
-      noctalia.runAsync({ "true" }, resolveNextIcon)
+    -- A class missing from the output (script failed) stays unknown and is
+    -- asked again on the next refresh.
+    for class, path in string.gmatch(result.stdout, "([^\t\n]+)\t([^\n]*)") do
+      icons[class] = if path ~= "" then path else false
     end
-    return nil
-  end
-  return cached or nil
+    draw()
+  end, 5000)
 end
 
 local function noctaliaMsg(...)
@@ -100,7 +108,7 @@ local function afterDelay(fn, first)
   end
   noctalia.runAsync(wait, function()
     if mine == delayGen and not switchSession then
-      fn()
+      fn(mine)
     end
   end)
 end
@@ -108,12 +116,131 @@ end
 -- bar-show (and the switcher's reveal) leaves the bar up, since auto-hide
 -- only reacts to the pointer leaving it. Toggling auto-hide off and on puts
 -- it away without touching the mouse; the bottom edge still reveals it.
-local function tuckAway(first)
-  afterDelay(function()
-    noctalia.runAsync({
-      "sh", "-c", 'noctalia msg bar-auto-hide-set off "$1" && noctalia msg bar-auto-hide-set on "$1"', "sh", BAR,
-    })
+-- `andThen` runs once the bar has slid out, unless something newer took over.
+-- True while the switcher has auto-hide turned off (see onIpc "select").
+-- tuckAway's toggle ends with it back on; anything else that leaves the bar
+-- up has to turn it on itself.
+local autoHideOff = false
+
+local function tuckAway(first, andThen)
+  afterDelay(function(mine)
+    autoHideOff = false
+    local toggle = 'noctalia msg bar-auto-hide-set off "$1" && noctalia msg bar-auto-hide-set on "$1"'
+    if not andThen then
+      noctalia.runAsync({ "sh", "-c", toggle, "sh", BAR })
+      return
+    end
+    local seconds = string.format("%.3f", SLIDE_MS / 1000)
+    noctalia.runAsync({ "sh", "-c", `{toggle} && sleep {seconds}`, "sh", BAR }, function()
+      if mine == delayGen and not switchSession then
+        andThen()
+      end
+    end)
   end, first)
+end
+
+-- Calls back with whether the pointer is in the bottom band of the bar's
+-- output, where the bar sits and reveals from. Hover events cannot answer
+-- this: a click clears hover state, and a slot removed under the pointer
+-- never reports leaving.
+local function pointerNearBar(onResult)
+  noctalia.runAsync({ "hyprctl", "-j", "monitors" }, function(mr)
+    local monitors = noctalia.json.decode(mr.stdout)
+    if type(monitors) ~= "table" then
+      return onResult(false)
+    end
+    local output = barWidget.outputName()
+    local m
+    for _, mon in ipairs(monitors) do
+      if mon.name == output or (not m and mon.focused) then
+        m = mon
+      end
+    end
+    if not m then
+      return onResult(false)
+    end
+    noctalia.runAsync({ "hyprctl", "-j", "cursorpos" }, function(cr)
+      local c = noctalia.json.decode(cr.stdout)
+      if type(c) ~= "table" then
+        return onResult(false)
+      end
+      local width, height = m.width / m.scale, m.height / m.scale
+      -- Generous on purpose: lingering a bit longer beats dropping the bar
+      -- while the pointer still holds it up.
+      local thickness = tonumber(noctalia.getSetting(`bar.{BAR}.thickness`)) or 56
+      local margin = tonumber(noctalia.getSetting(`bar.{BAR}.margin_edge`)) or 10
+      local band = (thickness + margin) * 1.5
+      onResult(c.x >= m.x and c.x < m.x + width and c.y >= m.y + height - band and c.y < m.y + height)
+    end)
+  end)
+end
+
+-- Restoring the last window empties the pill, which then has to go: the
+-- widget and the bar both, or the bottom edge would reveal an empty pill.
+-- bar-hide drops the bar on the spot, so it is only sent once the bar has
+-- slid out of sight:
+--  * pointer away from the bar (keyboard restore): after the usual delay,
+--    the auto-hide toggle slides it out.
+--  * pointer on it, or just clicked from it: the bar's own auto-hide slides
+--    it out once the pointer leaves, so only wait for that. Toggling here
+--    would slide it out a second time (after a click Hyprland warps the
+--    pointer onto the restored window, so the bar is already on its way),
+--    or, under the pointer, have the reveal band pull it straight back.
+local hideGen = 0 -- a newer call, or anything minimized, drops an older one
+local lastClickMs = -math.huge -- last restore clicked from the bar
+local CLICK_GRACE_MS = 2000
+
+local function hideWhenEmpty()
+  hideGen += 1
+  local mine = hideGen
+  local delayMs = tonumber(noctalia.getSetting(`bar.{BAR}.auto_hide_delay_ms`)) or 600
+  local settle = string.format("%.3f", (delayMs + SLIDE_MS) / 1000)
+
+  local function current()
+    return mine == hideGen and #windows == 0 and barShown and not switchSession
+  end
+  local function finish()
+    if current() then
+      barWidget.setVisible(false)
+      barShown = false
+      noctaliaMsg("bar-hide", BAR)
+    end
+  end
+  local function watch(wasNear)
+    pointerNearBar(function(near)
+      if not current() then
+        return
+      end
+      if near then
+        -- Hand the bar back to auto-hide (the switcher may have turned it
+        -- off); it stays up under the pointer and slides once it leaves.
+        if autoHideOff then
+          autoHideOff = false
+          noctaliaMsg("bar-auto-hide-set", "on", BAR)
+        end
+        noctalia.runAsync({ "sleep", "0.2" }, function()
+          watch(true)
+        end)
+      elseif wasNear then
+        -- Gone just now: the bar takes its delay, then slides. Check again
+        -- after that in case the pointer came back and revealed it.
+        noctalia.runAsync({ "sleep", settle }, function()
+          if current() then
+            pointerNearBar(function(back)
+              if back then
+                watch(true)
+              else
+                finish()
+              end
+            end)
+          end
+        end)
+      else
+        tuckAway(nil, finish)
+      end
+    end)
+  end
+  watch(noctalia.nowMs() - lastClickMs < CLICK_GRACE_MS)
 end
 
 local function setBarShown(shown)
@@ -149,27 +276,82 @@ local function clampView()
   viewStart = math.max(1, math.min(viewStart, #windows - VISIBLE + 1))
 end
 
-local function slotFor(w, selected)
-  local onClick = function()
-    restore(w.address)
+-- Grow animation. grow[address] runs 0 (resting) .. 1 (focused) at a fixed
+-- rate; while anything is in between, update() ticks every frame and redraws,
+-- then drops back to the idle interval.
+local grow = {}
+local animating = false
+local lastFrame = 0
+
+local function focusedAddress()
+  if switchSession then
+    local i = selectedIndex(switchOffset)
+    return i and windows[i].address
   end
+  return hoveredSlot
+end
+
+-- Advances every icon by dtMs towards its target; true while any still moves.
+local function step(dtMs)
+  local focus = focusedAddress()
+  local delta = dtMs / GROW_MS
+  local moving = false
+  for _, w in ipairs(windows) do
+    local target = if w.address == focus then 1 else 0
+    local g = grow[w.address] or 0
+    if g < target then
+      g = math.min(target, g + delta)
+    elseif g > target then
+      g = math.max(target, g - delta)
+    end
+    grow[w.address] = g
+    moving = moving or g ~= target
+  end
+  return moving
+end
+
+local function animate()
+  if animating or not step(0) then
+    return
+  end
+  animating = true
+  lastFrame = noctalia.nowMs()
+  noctalia.setUpdateInterval(FRAME_MS)
+end
+
+local function onSlotHover(address, state)
+  if state == "true" then
+    hoveredSlot = address
+  elseif hoveredSlot == address then
+    hoveredSlot = nil
+  end
+  animate()
+end
+
+local function slotFor(w)
+  local g = grow[w.address] or 0
+  local size = ICON_SIZE + (ICON_GROW - ICON_SIZE) * g * g * (3 - 2 * g)
   local icon
-  local path = iconFor(w.class)
+  local path = icons[w.class]
   if path then
-    icon = ui.image({ path = path, width = ICON_SIZE, height = ICON_SIZE, fit = "contain", tooltip = w.title })
+    icon = ui.image({ path = path, width = size, height = size, fit = "contain" })
   else
-    icon = ui.glyph({ name = "app-window", size = ICON_SIZE - 2, color = "on_surface_variant" })
+    icon = ui.glyph({ name = "app-window", size = size - 2, color = "on_surface_variant" })
   end
   return ui.row({
     key = w.address,
-    onClick = onClick,
     width = SLOT,
     height = SLOT,
     align = "center",
     justify = "center",
-    radius = 8,
-    -- nil would leave the previous fill in place; clear it explicitly.
-    fill = if selected then "primary/0.35" else "primary/0",
+    tooltip = w.title,
+    onClick = function()
+      lastClickMs = noctalia.nowMs()
+      restore(w.address)
+    end,
+    onHover = function(state)
+      onSlotHover(w.address, state)
+    end,
   }, { icon })
 end
 
@@ -178,51 +360,23 @@ end
 local function chevron(glyph, active, step)
   return ui.row({
     key = glyph,
-    width = 14,
+    width = 12,
     height = SLOT,
     align = "center",
     justify = "center",
-    opacity = if active then 1 else 0,
+    opacity = if active then 0.8 else 0,
     onClick = function()
       if active then
         viewStart += step
         render()
       end
     end,
-  }, { ui.glyph({ name = glyph, size = 12, color = "on_surface_variant" }) })
+  }, { ui.glyph({ name = glyph, size = 10, color = "on_surface_variant" }) })
 end
 
-function render()
+-- Builds the tree from the current state; no side effects beyond the bar.
+function draw()
   local count = #windows
-  if count == 0 then
-    if barShown then
-      -- Restored the last one: keep the empty pill up for the usual delay
-      -- instead of vanishing under the pointer, then put the bar away.
-      afterDelay(function()
-        if #windows == 0 then
-          barWidget.setVisible(false)
-          setBarShown(false)
-        end
-      end)
-    else
-      barWidget.setVisible(false)
-      setBarShown(false)
-    end
-  else
-    barWidget.setVisible(true)
-    setBarShown(true)
-  end
-
-  local selected = if switchSession then selectedIndex(switchOffset) else nil
-  if selected then
-    if selected < viewStart then
-      viewStart = selected
-    elseif selected >= viewStart + VISIBLE then
-      viewStart = selected - VISIBLE + 1
-    end
-  end
-  clampView()
-
   local items = { chevron("chevron-left", viewStart > 1, -VISIBLE) }
 
   -- Fewer than VISIBLE windows: the room of the missing slots (each a SLOT
@@ -239,13 +393,42 @@ function render()
 
   pad("pad-left")
   for i = viewStart, math.min(count, viewStart + VISIBLE - 1) do
-    table.insert(items, slotFor(windows[i], i == selected))
+    table.insert(items, slotFor(windows[i]))
   end
   pad("pad-right")
   table.insert(items, chevron("chevron-right", viewStart + VISIBLE <= count, VISIBLE))
 
   local container = barWidget.isVertical() and ui.column or ui.row
-  barWidget.render(container({ gap = GAP, align = "center" }, items))
+  barWidget.render(container({
+    gap = GAP,
+    align = "center",
+    paddingH = 6,
+  }, items))
+end
+
+function render()
+  if #windows > 0 then
+    hideGen += 1 -- drop an empty-bar hide in progress
+    barWidget.setVisible(true)
+    setBarShown(true)
+  elseif barShown then
+    hideWhenEmpty()
+  else
+    barWidget.setVisible(false)
+  end
+
+  local selected = if switchSession then selectedIndex(switchOffset) else nil
+  if selected then
+    if selected < viewStart then
+      viewStart = selected
+    elseif selected >= viewStart + VISIBLE then
+      viewStart = selected - VISIBLE + 1
+    end
+  end
+  clampView()
+
+  draw()
+  animate()
 end
 
 local function refresh()
@@ -277,6 +460,10 @@ local function refresh()
     for address in pairs(seq) do
       if not seen[address] then
         seq[address] = nil
+        grow[address] = nil
+        if hoveredSlot == address then
+          hoveredSlot = nil
+        end
       end
     end
     -- Newest minimized first, like alt+tab: hyprctl lists by focus history,
@@ -284,18 +471,31 @@ local function refresh()
     table.sort(windows, function(a, b)
       return seq[a.address] > seq[b.address]
     end)
+    resolveIcons()
     render()
   end)
 end
 
--- Only the first tick matters (initial list after noctalia starts); after
--- that Hyprland pushes "refresh" over IPC.
+-- The first tick loads the initial list after noctalia starts; after that
+-- Hyprland pushes "refresh" over IPC, and ticks only drive the animation.
 local started = false
 function update()
-  noctalia.setUpdateInterval(60000)
   if not started then
     started = true
+    noctalia.setUpdateInterval(IDLE_MS)
     refresh()
+    return
+  end
+  if not animating then
+    return
+  end
+  local now = noctalia.nowMs()
+  local moving = step(now - lastFrame)
+  lastFrame = now
+  draw()
+  if not moving then
+    animating = false
+    noctalia.setUpdateInterval(IDLE_MS)
   end
 end
 
@@ -337,9 +537,12 @@ function onIpc(event, payload)
     local first = switchSeq == 0
     switchSeq, switchOffset = q, offset
     render()
-    -- Reveal the auto-hidden bar while picking.
+    -- Reveal the bar while picking, and keep it up: with auto-hide on, the
+    -- pointer passing over it and leaving would put it away mid-switch.
+    -- Turned back on when the switch ends (tuckAway / hideWhenEmpty).
     if first and #windows > 0 then
-      noctaliaMsg("bar-show", BAR)
+      autoHideOff = true
+      noctaliaMsg("bar-auto-hide-set", "off", BAR)
     end
   elseif event == "commit" or event == "cancel" then
     endedSession = session
