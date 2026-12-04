@@ -114,8 +114,12 @@
     # this builds npm's @usebruno/cli directly instead. See nix/pkgs/bruno-cli.nix.
     (callPackage ../pkgs/bruno-cli.nix { })
 
+    # Noctalia plugin hyprland-settings: needs lua/luac matching Hyprland's
+    # embedded Lua (5.5 for Hyprland 0.57) to syntax-check what it writes.
+    lua5_5
+
     # general software
-    spotify
+    (callPackage ../pkgs/spotifast.nix { })
     libreoffice-fresh
     zapzap
     qbittorrent

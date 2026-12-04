@@ -77,7 +77,7 @@ hl.env("GDK_DEBUG", "portals")
 
 -- ── Chromium / Electron ──────────────────────────────
 --
--- Los wrappers de nixpkgs (obsidian, spotify, bruno…) miran NIXOS_OZONE_WL y
+-- Los wrappers de nixpkgs (obsidian, bruno…) miran NIXOS_OZONE_WL y
 -- solo entonces añaden --ozone-platform-hint=auto. Sin esto todos arrancan bajo
 -- XWayland: texto borroso con el escalado fraccional de este portátil y el
 -- file chooser de Chromium por la ruta X11 en vez del portal.

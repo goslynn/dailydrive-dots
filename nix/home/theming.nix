@@ -9,7 +9,7 @@
 # Por qué importa ese portal: es como se enteran del modo oscuro las cosas que
 # no leen ni GTK_THEME ni gtk-3.0/settings.ini —
 #
-#   Chromium / Electron  brave, obsidian, spotify, bruno
+#   Chromium / Electron  brave, obsidian, bruno
 #   Qt 6                 lee org.freedesktop.appearance / color-scheme por
 #                        D-Bus (comprobable con `strings` sobre libQt6Gui.so)
 #   libadwaita / GTK4    ignora por completo los temas de GTK3

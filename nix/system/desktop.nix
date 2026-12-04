@@ -113,6 +113,10 @@
   services.gnome.gnome-keyring.enable = true;
 
   # ── Fonts ────────────────────────────────────────────
+  # Exposes /run/current-system/sw/share/X11/fonts. Spotifast walks fixed font
+  # directories instead of asking fontconfig, so without this it finds no CJK
+  # fallback and draws kana/kanji as empty boxes.
+  fonts.fontDir.enable = true;
   fonts.packages = with pkgs; [
     nerd-fonts.caskaydia-cove # kitty.conf: CaskaydiaCove Nerd Font
     noto-fonts
