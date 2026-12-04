@@ -148,7 +148,7 @@ enabled = true
 video_directory = "/home/vgonz/Pictures/Wallpapers"
 
 [plugins]
-enabled = [ "noctalia/translator", "blackbartblues/audio-switcher", "noctalia/mpvpaper", "vgonz/minimized" ]
+enabled = [ "noctalia/translator", "blackbartblues/audio-switcher", "noctalia/mpvpaper", "vgonz/minimized", "michael-retunzew/hyprland-settings" ]
 
 [shell]
 avatar_path = "/home/vgonz/Pictures/solid_snake_001.jpg"

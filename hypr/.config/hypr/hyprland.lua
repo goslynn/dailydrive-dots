@@ -16,7 +16,18 @@
 package.path = os.getenv("HOME") .. "/.config/hypr/conf.d/?.lua;" .. package.path
 
 -- Boot-time
-require("monitors")
+local monitors = require("monitors")
+
+-- Noctalia plugin hyprland-settings: ~/.config/hypr/hyprland-settings.lua is
+-- written by its panel (displays, input, look), not shipped in this repo.
+-- The literal require("hyprland-settings") below is what the plugin's setup
+-- looks for: when present it does not try to edit this (read-only,
+-- home-manager) file. pcall keeps the session alive before the file exists.
+-- It loads after monitors' static rules so the panel's values win, and before
+-- monitors.sync() so the laptop on/off decision stays in monitors.lua.
+pcall(function() require("hyprland-settings") end)
+monitors.sync(nil)
+
 require("env")
 
 -- Look & behavior
