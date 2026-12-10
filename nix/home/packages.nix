@@ -64,8 +64,15 @@
     #
     # The wrapper already appends --ozone-platform-hint=auto, which is why
     # Brave is a native Wayland client despite the flags file never being read.
+    #
+    # --password-store=kwallet6 fija dónde guarda Brave su clave maestra
+    # ("Brave Safe Storage", con la que cifra contraseñas, cookies y
+    # tarjetas). Sin esto la elige según XDG_CURRENT_DESKTOP: al pasar de
+    # Hyprland (gnome-keyring) a Plasma (KWallet) creó una clave nueva, no
+    # pudo leer nada de lo anterior y borró las cookies. Fijado, un cambio de
+    # escritorio ya no lo mueve de llavero.
     (brave-origin.override {
-      commandLineArgs = "--enable-features=WebRTCPipeWireCapturer";
+      commandLineArgs = "--enable-features=WebRTCPipeWireCapturer --password-store=kwallet6";
     })
     chromium
 
