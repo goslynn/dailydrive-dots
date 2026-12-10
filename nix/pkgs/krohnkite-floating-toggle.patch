@@ -1,0 +1,21 @@
+--- a/src/engine/layoutstore.ts
++++ b/src/engine/layoutstore.ts
+@@ -89,11 +89,14 @@
+   public setLayout(targetID: string): ILayout {
+     let targetLayout = this.loadLayout(targetID);
+     if (
+-      targetLayout instanceof MonocleLayout &&
+-      this.currentLayout instanceof MonocleLayout
++      (targetLayout instanceof MonocleLayout &&
++        this.currentLayout instanceof MonocleLayout) ||
++      (targetLayout instanceof FloatingLayout &&
++        this.currentLayout instanceof FloatingLayout)
+     ) {
+-      /* toggle Monocle "OFF" */
+-      this.currentID = this.previousID;
++      /* toggle Monocle / Floating "OFF": back to the previous layout */
++      this.currentID =
++        this.previousID !== targetID ? this.previousID : "TileLayout";
+       this.previousID = targetID;
+       targetLayout = this.loadLayout(this.currentID);
+     } else if (this.currentID !== targetID) {

@@ -47,7 +47,17 @@
     # El script KWin. Va en el perfil de sistema para que KWin lo encuentre en
     # /run/current-system/sw/share/kwin/scripts; plasma-manager solo lo
     # habilita y lo configura.
-    kdePackages.krohnkite
+    #
+    # Parche: el layout Floating alterna como Monocle. De serie, pulsar
+    # Monocle estando en Monocle vuelve al layout anterior, pero Floating no
+    # tiene vuelta. Con esto el atajo de Floating (Meta+Shift+T, ver
+    # nix/home/plasma) es un interruptor tiling on/off. Como Krohnkite guarda
+    # un layout por escritorio (layoutPerDesktop), el estado es de cada
+    # escritorio: lo que se abre o se mueve a uno flotante flota, y lo que va a
+    # uno con tiling se coloca en mosaico.
+    (kdePackages.krohnkite.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [ ../pkgs/krohnkite-floating-toggle.patch ];
+    }))
 
     papirus-icon-theme
 

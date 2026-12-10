@@ -136,9 +136,14 @@ el siguiente prompt.
 `rice-theme <imagen>` lo prueba en caliente con otra imagen; para dejarla fija,
 cambia `wallpaper` allí y reconstruye.
 
-**Tiling.** Krohnkite arranca activo. `Meta+Shift+T` lo descarga/carga entero
-(KWin flotante normal ↔ tiling); `Meta+Shift+W` solo hace flotar las ventanas
-de la pantalla actual; `Meta+W` una ventana.
+**Tiling, por escritorio.** Cada escritorio virtual tiene su propio estado.
+`Meta+Shift+T` alterna el del escritorio actual entre tiling y flotante (el
+layout *Floating* de Krohnkite, con un parche para que vuelva al layout
+anterior; ver `nix/system/desktop.nix`). Lo que abras o muevas a un escritorio
+flotante flota; lo que muevas a uno con tiling entra en el mosaico. El estado
+vive en memoria: al iniciar sesión todos arrancan con tiling.
+`Meta+Shift+W` hace flotar todas las ventanas de la pantalla actual y `Meta+W`
+solo una.
 
 **Monitores** los gestiona KScreen (System Settings → Display); no hay nada
 declarado.
@@ -164,7 +169,7 @@ declarado.
 | `Meta+Tab` | Overview |
 | `Meta+Shift+F` / `Meta+Ctrl+F` | Maximizar / pantalla completa |
 | `Meta+Alt+M` | Layout monocle de Krohnkite |
-| `Meta+Shift+T` | Tiling on/off |
+| `Meta+Shift+T` | Tiling on/off (del escritorio actual) |
 | `Meta+Shift+Space` | Layout de teclado us ⇄ es |
 | `Meta+Shift+S` | Captura (Spectacle) |
 | `Meta+Escape` | Cerrar sesión |

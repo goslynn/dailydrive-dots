@@ -1,6 +1,6 @@
 # El rice: KDE Plasma 6 con
 #
-#   Krohnkite      tiling dinámico, conmutable en caliente con Meta+Shift+T
+#   Krohnkite      tiling dinámico, conmutable por escritorio con Meta+Shift+T
 #   matugen        colores Material 3 derivados del wallpaper, un solo origen
 #                  para KDE (Qt), GTK (vía Breeze-GTK), btop, yazi y starship
 #   plasma-manager todo lo anterior declarado aquí en vez de clicado en
@@ -128,43 +128,9 @@ let
     '';
   };
 
-  # Activa/desactiva Krohnkite entero (no solo la superficie actual, que es lo
-  # que hace su propio "Toggle Float All", aquí en Meta+Shift+W). Descargar el
-  # script deja cada ventana donde está, así que el "off" es KWin flotante
-  # normal. Se escribe también en kwinrc para que KWin no lo vuelva a cargar
-  # al reconfigurarse; plasma-manager lo deja otra vez en true en cada
-  # arranque.
-  rice-tiling-toggle = pkgs.writeShellApplication {
-    name = "rice-tiling-toggle";
-    runtimeInputs = with pkgs.kdePackages; [
-      kconfig # kwriteconfig6
-      qttools # qdbus
-    ];
-    text = ''
-      scripting() { qdbus org.kde.KWin /Scripting "org.kde.kwin.Scripting.$1" "''${@:2}"; }
-
-      if [ "$(scripting isScriptLoaded krohnkite)" = true ]; then
-        kwriteconfig6 --file kwinrc --group Plugins --key krohnkiteEnabled false
-        scripting unloadScript krohnkite >/dev/null
-        icon=window
-        text="Tiling desactivado"
-      else
-        kwriteconfig6 --file kwinrc --group Plugins --key krohnkiteEnabled true
-        scripting start >/dev/null
-        icon=view-grid
-        text="Tiling activado"
-      fi
-
-      qdbus org.kde.plasmashell /org/kde/osdService org.kde.osdService.showText \
-        "$icon" "$text" >/dev/null || true
-    '';
-  };
 in
 {
-  home.packages = [
-    rice-theme
-    rice-tiling-toggle
-  ];
+  home.packages = [ rice-theme ];
 
   programs.plasma = {
     enable = true;
@@ -215,6 +181,18 @@ in
     input.keyboard.layouts = [
       { layout = "us"; }
       { layout = "es"; }
+    ];
+
+    # Scroll natural (como en el móvil: arrastras el contenido). KWin lo
+    # guarda por dispositivo, así que va con su nombre e IDs
+    # (/proc/bus/input/devices).
+    input.touchpads = [
+      {
+        name = "ELAN06FA:00 04F3:3293 Touchpad";
+        vendorId = "04f3";
+        productId = "3293";
+        naturalScroll = true;
+      }
     ];
 
     panels = [
@@ -296,11 +274,6 @@ in
         key = "Meta+M";
         command = "ghostty -e btop";
       };
-      tiling-toggle = {
-        name = "Activar/desactivar tiling (Krohnkite)";
-        key = "Meta+Shift+T";
-        command = "rice-tiling-toggle";
-      };
     };
 
     # ── Atajos globales ───────────────────────────────
@@ -313,6 +286,9 @@ in
         KrohnkiteFloatAll = "Meta+Shift+W";
         KrohnkiteTileLayout = [ ];
         KrohnkiteMonocleLayout = "Meta+Alt+M";
+        # Tiling on/off del escritorio actual: Floating ⇄ layout anterior (el
+        # parche de nix/system/desktop.nix). Cada escritorio guarda el suyo.
+        KrohnkiteFloatingLayout = "Meta+Shift+T";
         KrohnkiteFocusLeft = [
           "Meta+H"
           "Meta+Left"
