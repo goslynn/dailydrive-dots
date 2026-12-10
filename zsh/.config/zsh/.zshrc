@@ -109,18 +109,14 @@ alias j!=jbang
 command -v fnm >/dev/null && eval "$(fnm env --shell zsh)"
 
 # =========================================================
-# kitty shell integration (manual)
+# ghostty shell integration (manual)
 # =========================================================
-# The system zshenv (/etc/zsh/zshenv on Arch, /etc/zshenv on NixOS) overwrites
-# ZDOTDIR, clobbering the value kitty injects for its automatic integration, so
-# we load it by hand (kitty.conf sets `shell_integration no-rc`). Without this
-# kitty can't detect the shell is idle at the prompt and asks "It is running:
-# /usr/bin/zsh" when closing an idle window.
-if [[ -n "$KITTY_INSTALLATION_DIR" ]]; then
-  export KITTY_SHELL_INTEGRATION="enabled"
-  autoload -Uz -- "$KITTY_INSTALLATION_DIR"/shell-integration/zsh/kitty-integration
-  kitty-integration
-  unfunction kitty-integration
+# /etc/zshenv (programs.zsh.shellInit) overwrites ZDOTDIR, clobbering the
+# value ghostty injects for its automatic integration, so its .zshenv never
+# runs. Load it by hand instead. Without it ghostty can't tell the shell is
+# idle at the prompt (close confirmations, jump-to-prompt, cwd for new tabs).
+if [[ -n "$GHOSTTY_RESOURCES_DIR" ]]; then
+  builtin source "$GHOSTTY_RESOURCES_DIR/shell-integration/zsh/ghostty-integration"
 fi
 
 # pnpm

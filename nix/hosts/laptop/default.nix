@@ -19,7 +19,7 @@
 
   i18n = {
     # UI language stays English. es_CL is the *secondary* language: it shows up
-    # in LC_* below and as the second keyboard layout (conf.d/input.lua), not as
+    # in LC_* below and as the second keyboard layout (nix/home/plasma), not as
     # the app language.
     defaultLocale = "en_US.UTF-8";
 
@@ -57,7 +57,7 @@
 
   # TTY only, and a console keymap is single-valued — there is no group switch
   # to bind down here. Stays "us"; the es layout is a Wayland-session thing
-  # (conf.d/input.lua + SUPER + SHIFT + SPACE).
+  # (nix/home/plasma + Meta+Shift+Space).
   console.keyMap = "us";
 
   # ── User ─────────────────────────────────────────────

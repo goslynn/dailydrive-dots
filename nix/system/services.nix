@@ -1,9 +1,8 @@
 # System services.
 #
-# Several of the services noctalia integrates with (NetworkManager, bluetooth,
-# upower, power-profiles-daemon) are already turned on by
-# programs.noctalia.recommendedServices in ./desktop.nix. What is left here is
-# audio, removable media, and the deliberate omissions.
+# NetworkManager, bluetooth, upower and power-profiles-daemon are turned on in
+# ./desktop.nix, next to the Plasma applets that use them. What is left here
+# is audio, removable media, containers, and the deliberate omissions.
 { pkgs, ... }:
 {
   # ── Audio ────────────────────────────────────────────
@@ -51,7 +50,7 @@
   };
 
   # ── Bluetooth ────────────────────────────────────────
-  # hardware.bluetooth.enable comes from recommendedServices; this only says
+  # hardware.bluetooth.enable comes from ./desktop.nix; this only says
   # not to power the adapter on at boot.
   hardware.bluetooth.powerOnBoot = false;
 }

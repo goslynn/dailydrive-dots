@@ -1,7 +1,7 @@
 # System-wide packages.
 #
 # The rule of thumb: this list is for things that must exist outside a user
-# session — referenced by the greeter, by a portal, by a systemd unit, or
+# session — referenced by the display manager, by a systemd unit, or
 # needed to repair a broken home-manager generation. Everything that is just
 # "a tool vgonz uses" belongs in nix/home/packages.nix instead.
 { pkgs, ... }:
@@ -14,24 +14,11 @@
     wget
     stow # not used to deploy, but keeps the Arch-era workflow available
 
-    # kitty is spawned by the portal file chooser (TERMCMD in the
-    # termfilechooser config), which runs outside the user session's PATH.
-    kitty
-
-    # Clipboard watchers started from conf.d/autostart.lua.
+    # wl-copy/wl-paste: el portapapeles de nvim y de cualquier script en Wayland.
     wl-clipboard
-    cliphist
 
-    # conf.d/xwayland.lua pipes `Xft.dpi` into it at session start so XWayland
-    # clients pick up the monitor scale. Runs from the compositor's PATH, not
-    # from a shell, so it cannot live in the home profile only.
-    xrdb # top-level, not xorg.xrdb: that set is deprecated in 26.11
-
-    # Referenced by noctalia: mpvpaper plugin for video wallpapers, satty as
-    # the external screenshot annotation editor.
+    # Reproductor por defecto (xdg-misc/.config/mimeapps.list).
     mpv
-    mpvpaper
-    satty
 
     udisks2
   ];

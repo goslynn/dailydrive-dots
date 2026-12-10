@@ -17,6 +17,10 @@
     openssl
     fastfetch
 
+    # ── Terminal ──
+    # Sin config todavía (~/.config/ghostty no existe): valores por defecto.
+    ghostty
+
     # ── TUI apps with configs in this repo ──
     yazi
     btop
@@ -43,7 +47,7 @@
     # Image viewer — native Wayland window, keyboard-driven, mpv-style.
     imv
 
-    # ── Browser (conf.d/programs.lua) ──
+    # ── Browser (Meta+B, nix/home/plasma) ──
     #
     # commandLineArgs, not brave-origin-flags.conf. Reading
     # ~/.config/<name>-flags.conf is an *Arch packaging patch*, not upstream
@@ -54,13 +58,12 @@
     # no matter how Brave is launched, including from the .desktop entry.
     #
     # WebRTCPipeWireCapturer is what routes getDisplayMedia() through the
-    # ScreenCast portal to xdg-desktop-portal-hyprland rather than through an
-    # X11 capture path. Recent Chromium enables it by default under Wayland;
+    # ScreenCast portal (xdg-desktop-portal-kde) rather than through an X11
+    # capture path. Recent Chromium enables it by default under Wayland;
     # naming it explicitly keeps that from silently regressing.
     #
     # The wrapper already appends --ozone-platform-hint=auto, which is why
-    # Brave is a native Wayland client today (`hyprctl clients` reports
-    # xwayland=false) despite the flags file never being read.
+    # Brave is a native Wayland client despite the flags file never being read.
     (brave-origin.override {
       commandLineArgs = "--enable-features=WebRTCPipeWireCapturer";
     })
@@ -113,10 +116,6 @@
     # nixpkgs' bruno-cli lags the app (still 1.16.0 under the v4.0.0 tag);
     # this builds npm's @usebruno/cli directly instead. See nix/pkgs/bruno-cli.nix.
     (callPackage ../pkgs/bruno-cli.nix { })
-
-    # Noctalia plugin hyprland-settings: needs lua/luac matching Hyprland's
-    # embedded Lua (5.5 for Hyprland 0.57) to syntax-check what it writes.
-    lua5_5
 
     # general software
     (callPackage ../pkgs/spotifast.nix { })

@@ -1,12 +1,11 @@
 # Google Sans, vendored from the official OFL release on fonts.google.com
 # (not in nixpkgs — only googlesans-code, the monospace sibling, is).
 #
-# noctalia's config.toml references two distinct family names:
-#   font_family = "Google Sans"         -> GoogleSans-*.ttf
-#   font_family = "Google Sans Medium"  -> GoogleSans-Medium.ttf carries this
-#                                          as a secondary family name for apps
-#                                          that pick a family instead of a
-#                                          weight.
+# The KDE fonts (nix/home/plasma) reference two distinct family names:
+#   "Google Sans"         -> GoogleSans-*.ttf
+#   "Google Sans Medium"  -> GoogleSans-Medium.ttf carries this as a
+#                            secondary family name for apps that pick a
+#                            family instead of a weight.
 # The static family covers both; the variable-font build in the same zip
 # does not expose the "Google Sans Medium" family, so it will not work here.
 # 17pt optical-size statics are dropped as redundant duplicates.

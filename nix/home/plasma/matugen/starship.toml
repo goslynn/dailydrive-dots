@@ -1,0 +1,102 @@
+# starship — plantilla de matugen: ~/.dotfiles/nix/home/plasma/matugen/starship.toml
+# ~/.config/starship.toml es lo que rice-theme renderiza a partir de ella y se
+# reescribe en cada login. Edita la plantilla y corre `rice-theme`, sin rebuild.
+
+palette = "matugen"
+format = """
+$username\
+$hostname\
+$directory\
+$git_branch\
+$git_state\
+$git_status\
+$cmd_duration\
+$line_break\
+$python\
+$java\
+$character"""
+
+[directory]
+style = "blue"
+
+[character]
+success_symbol = "[❯](purple)"
+error_symbol = "[❯](red)"
+vimcmd_symbol = "[❮](green)"
+
+[git_branch]
+format = "[$branch]($style)"
+style = "bright-black"
+
+[git_status]
+format = "[[(*$conflicted$untracked$modified$staged$renamed$deleted)](purple) ($ahead_behind$stashed)]($style)"
+style = "cyan"
+conflicted = "​"
+untracked = "​"
+modified = "​"
+staged = "​"
+renamed = "​"
+deleted = "​"
+stashed = "≡"
+
+[git_state]
+format = '\([$state( $progress_current/$progress_total)]($style)\) '
+style = "bright-black"
+
+[cmd_duration]
+format = "[$duration]($style) "
+style = "yellow"
+
+[python]
+format = "[$virtualenv]($style) "
+style = "bright-black"
+detect_extensions = []
+detect_files = []
+
+[java]
+symbol = " "
+format = "[$symbol$version]($style) "
+style = "bright-black"
+detect_extensions = ["java", "jar", "gradle", "pom.xml"]
+detect_files = ["pom.xml", "build.gradle", "build.gradle.kts"]
+
+# ── Paleta: la rellena matugen ──
+
+[palettes.matugen]
+# Colores estándar (los custom_colors de matugen, armonizados al wallpaper)
+blue      = "{{colors.blue.default.hex}}"
+red       = "{{colors.red.default.hex}}"
+green     = "{{colors.green.default.hex}}"
+yellow    = "{{colors.yellow.default.hex}}"
+cyan      = "{{colors.cyan.default.hex}}"
+magenta   = "{{colors.magenta.default.hex}}"
+white     = "{{colors.on_surface_variant.default.hex}}"
+black     = "{{colors.surface_container_highest.default.hex}}"
+
+# Nombres extendidos estilo Catppuccin
+rosewater = "{{colors.yellow.default.hex}}"
+flamingo  = "{{colors.red.default.hex}}"
+pink      = "{{colors.magenta.default.hex}}"
+mauve     = "{{colors.magenta.default.hex}}"
+maroon    = "{{colors.red.default.hex}}"
+peach     = "{{colors.yellow.default.hex}}"
+teal      = "{{colors.cyan.default.hex}}"
+sky       = "{{colors.cyan.default.hex}}"
+sapphire  = "{{colors.blue.default.hex}}"
+lavender  = "{{colors.primary.default.hex}}"
+
+# Texto
+text      = "{{colors.on_surface.default.hex}}"
+subtext1  = "{{colors.on_surface_variant.default.hex}}"
+subtext0  = "{{colors.outline.default.hex}}"
+
+# Superficies
+overlay2  = "{{colors.outline.default.hex}}"
+overlay1  = "{{colors.outline.default.hex}}"
+overlay0  = "{{colors.outline_variant.default.hex}}"
+surface2  = "{{colors.surface_container_highest.default.hex}}"
+surface1  = "{{colors.surface_container_high.default.hex}}"
+surface0  = "{{colors.surface_container.default.hex}}"
+base      = "{{colors.surface.default.hex}}"
+mantle    = "{{colors.surface_container_low.default.hex}}"
+crust     = "{{colors.surface_container_lowest.default.hex}}"

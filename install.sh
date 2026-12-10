@@ -80,59 +80,24 @@ step "Building and activating the system (this takes a while the first time)"
 info "sudo nixos-rebuild switch --flake $DOTFILES#$HOST"
 sudo nixos-rebuild switch --flake "$DOTFILES#$HOST" --option experminetal-features "nix-command flakes"
 
-# ── 5. noctalia's configuration ──────────────────────
-step "Restoring noctalia's configuration"
-
-# noctalia layers its config: hand-written TOML in ~/.config/noctalia, and GUI
-# overrides in ~/.local/state/noctalia/settings.toml, where the state layer
-# always wins. So the repo's export goes into the config layer, and the state
-# layer has to be cleared or it would mask what we just restored.
-# This is why noctalia/ is not deployed as a symlink. See CLAUDE.md §1.
-NOCTALIA_SRC="$DOTFILES/noctalia/.config/noctalia/config.toml"
-NOCTALIA_DST="$HOME/.config/noctalia/config.toml"
-
-if [[ -f $NOCTALIA_SRC ]]; then
-    if [[ -f $NOCTALIA_DST ]] && ! cmp -s "$NOCTALIA_SRC" "$NOCTALIA_DST"; then
-        backup="$NOCTALIA_DST.bak.$(date +%Y%m%d-%H%M%S)"
-        cp "$NOCTALIA_DST" "$backup"
-        warn "Existing config.toml differed; kept a copy at $backup"
-    fi
-    mkdir -p "$(dirname "$NOCTALIA_DST")"
-    cp "$NOCTALIA_SRC" "$NOCTALIA_DST"
-    rm -f "$HOME/.local/state/noctalia/settings.toml"
-    info "Restored config.toml and cleared the GUI override layer."
-
-    if command -v noctalia >/dev/null && ! noctalia config validate; then
-        warn "noctalia rejected the restored config — check it before logging in."
-    fi
-else
-    warn "$NOCTALIA_SRC not found; skipping."
-fi
-
-# ── 6. User content ──────────────────────────────────
+# ── 5. User content ──────────────────────────────────
 step "Preparing directories for content that is not in this repo"
 mkdir -p "$HOME/Pictures/Wallpapers"
 info "~/Pictures/Wallpapers — restore your gallery here from backup."
 
-# ── 7. What is left to do by hand ────────────────────
+# ── 6. What is left to do by hand ────────────────────
 step "Done. Remaining manual steps"
 cat <<EOF
 
   1. Set your password if you have not:      passwd
   2. Restore from your backups:
-       - ~/Pictures/Wallpapers/   (noctalia's wallpaper picker reads this)
+       - ~/Pictures/Wallpapers/   (the Plasma wallpaper and matugen's palette
+         come from the image named in nix/home/plasma/default.nix)
        - SSH and GPG keys
        - git identity: git config --global user.name / user.email
          (this repo versions ~/.config/git/ignore only, not your identity)
   3. Reboot.                                 sudo reboot
 
-  On the first login, with a working network connection:
-  4. noctalia downloads its community template (yazi) and the
-     "Catppuccin Mocha Lavender" palette from api.noctalia.dev. Without a
-     network the theme comes up degraded until the next connection.
-  5. Push the look to the login screen:
-       noctalia settings -> Security -> Noctalia Greeter -> Sync Now
-     Repeat this whenever you change wallpaper or palette — the greeter does
-     not follow the shell automatically.
+  SDDM greets you; log into the "Plasma (Wayland)" session.
 
 EOF

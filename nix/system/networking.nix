@@ -1,9 +1,8 @@
 # Networking: local service discovery (mDNS/DNS-SD and SSDP) plus the firewall
 # holes it needs.
 #
-# Nothing here brings up the link. NetworkManager comes from
-# programs.noctalia.recommendedServices in ./desktop.nix and wlp2s0 takes its
-# address by DHCP. What this module adds is *discovery*, which on a stock NixOS
+# Nothing here brings up the link. NetworkManager comes from ./desktop.nix and
+# wlp2s0 takes its address by DHCP. What this module adds is *discovery*, which on a stock NixOS
 # silently does not work: networking.firewall is enabled by default with a
 # default-deny INPUT policy, and the only inbound UDP it accepts is what
 # conntrack can tie back to an outbound flow.

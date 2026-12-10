@@ -7,3 +7,7 @@ zsh/.config/zsh/plugins/
 
 # nixos-rebuild build leaves this symlink into /nix/store behind
 result
+
+# Rendered by matugen (rice-theme) from nix/home/plasma/matugen/
+btop/.config/btop/themes/matugen.theme
+yazi/.config/yazi/flavors/matugen.yazi/

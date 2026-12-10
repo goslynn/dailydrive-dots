@@ -1,13 +1,13 @@
 #!/bin/sh
 # Instala un .AppImage: lo mueve a ~/Applications y genera su .desktop (+
-# icono) para que aparezca en el launcher de noctalia — que, como cualquier
+# icono) para que aparezca en el lanzador de KDE — que, como cualquier
 # lanzador freedesktop, solo lista lo que haya en
 # $XDG_DATA_HOME/applications (~/.local/share/applications).
 #
 # Por qué un script manual y no un daemon (al estilo appimaged/
 # AppImageLauncher): instalar una AppImage es un evento raro, no algo que
-# valga la pena vigilar con un watcher de fondo. Mismo criterio que
-# noctalia-backup: una herramienta que se invoca a propósito.
+# valga la pena vigilar con un watcher de fondo: una herramienta que se
+# invoca a propósito.
 #
 # Convención de rutas:
 #   ~/Applications/<archivo>.AppImage              binario final
@@ -19,11 +19,9 @@
 # (binario corrupto, o no es un AppImage type-2) seguimos con metadata mínima
 # en vez de abortar: peor es nada en el launcher que un error aquí.
 #
-# Exec NO lleva field code (%u/%U/%f/%F): el parser de desktop entries de
-# noctalia descarta la entrada entera —sin log, sin error, simplemente no
-# cuenta en "refreshed desktop entries: N apps"— si el Exec trae uno. Spec
-# la acepta, noctalia (hoy) no. Confirmado empíricamente: con %U el contador
-# no subía al instalar; sin él, sí.
+# Exec NO lleva field code (%u/%U/%f/%F): el launcher de noctalia (el shell
+# anterior) descartaba la entrada entera si el Exec traía uno. KDE sí los
+# acepta; se mantiene así porque no hace falta.
 set -e
 
 APPDIR="$HOME/Applications"

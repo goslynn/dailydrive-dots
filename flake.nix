@@ -1,5 +1,5 @@
 {
-  description = "vgonz — Hyprland + noctalia on NixOS";
+  description = "vgonz — KDE Plasma on NixOS";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -9,12 +9,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # noctalia itself comes from nixpkgs. The greeter does not: its package is
-    # in nixpkgs but its NixOS module only exists in this flake, so we need the
-    # input for `programs.noctalia-greeter`. See nix/system/greeter.nix.
-    noctalia-greeter = {
-      url = "github:noctalia-dev/noctalia-greeter";
+    # Declarative KDE Plasma config for home-manager. See nix/home/plasma/.
+    plasma-manager = {
+      url = "github:nix-community/plasma-manager";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
     };
   };
 
@@ -22,7 +21,7 @@
     {
       nixpkgs,
       home-manager,
-      noctalia-greeter,
+      plasma-manager,
       ...
     }@inputs:
     {
@@ -36,14 +35,11 @@
         modules = [
           ./nix/hosts/laptop
           ./nix/system/desktop.nix
-          ./nix/system/greeter.nix
           ./nix/system/services.nix
           ./nix/system/networking.nix
           ./nix/system/packages.nix
           ./nix/system/gaming.nix
           ./nix/system/virtualisation.nix
-
-          noctalia-greeter.nixosModules.default
 
           home-manager.nixosModules.home-manager
           {
@@ -52,10 +48,15 @@
               useUserPackages = true;
               users.vgonz = import ./nix/home;
 
-              # First switch runs against a home that already has files in it
-              # (the installer copies noctalia's config, for one). Move them
-              # aside instead of aborting the whole activation.
+              sharedModules = [ plasma-manager.homeModules.plasma-manager ];
+
+              # First switch runs against a home that already has files in it.
+              # Move them aside instead of aborting the whole activation.
               backupFileExtension = "hm-bak";
+
+              # An existing .hm-bak would otherwise abort the activation,
+              # leaving the session without its dotfiles.
+              overwriteBackup = true;
             };
           }
         ];

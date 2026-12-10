@@ -4,6 +4,7 @@
     ./dotfiles.nix
     ./packages.nix
     ./theming.nix
+    ./plasma
   ];
 
   home = {

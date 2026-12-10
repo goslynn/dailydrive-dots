@@ -1,6 +1,6 @@
 # Instalación limpia en NixOS
 
-Guía para levantar este entorno —  Hyprland + noctalia, tema Catppuccin Mocha —
+Guía para levantar este entorno — KDE Plasma 6 + Krohnkite, colores de matugen —
 desde una máquina vacía. La rama `nixos` de este repo contiene tanto los
 dotfiles como la declaración del sistema.
 
@@ -125,8 +125,7 @@ lanzarlo. Hace, en orden:
 | 2 | Clona el repo en `~/.dotfiles` | `git -C ~/.dotfiles log -1` |
 | 3 | Copia `/etc/nixos/hardware-configuration.nix` al repo | `git -C ~/.dotfiles status` lo muestra modificado |
 | 4 | `nixos-rebuild switch --flake ~/.dotfiles#laptop` | tarda; compila poco, casi todo viene de caché |
-| 5 | Restaura la config de noctalia y limpia la capa de estado | `noctalia config validate` |
-| 6 | Crea `~/Pictures/Wallpapers` | — |
+| 5 | Crea `~/Pictures/Wallpapers` | — |
 
 > **Sobre el paso 3:** el `hardware-configuration.nix` del repo es un
 > *placeholder* que no describe ningún disco real. Existe solo para que el flake
@@ -143,25 +142,12 @@ sudo reboot
 
 ## 5. Después del primer login
 
-Te recibe **noctalia-greeter**. Elige la sesión `Hyprland` y entra.
+Te recibe **SDDM**. Elige la sesión *Plasma (Wayland)* y entra.
 
-Quedan dos cosas manuales:
-
-1. **Restaura tus fondos** en `~/Pictures/Wallpapers/` y elige uno desde el
-   selector de noctalia.
-2. **Sincroniza el aspecto con la pantalla de login:**
-   `noctalia` → Settings → Security → Noctalia Greeter → **Sync Now**.
-
-   Esto no es automático, y hay que repetirlo cada vez que cambies de fondo o
-   de paleta. El motivo es deliberado: la parte declarativa
-   (`nix/system/greeter.nix`) fija solo sesión, usuario, cursor y teclado, y
-   **no** declara la paleta — porque las claves de `greeter.toml` ganan sobre lo
-   que sincroniza el shell, y declararla dejaría al greeter congelado en un
-   tema que noctalia ya no podría cambiar.
-
-También en el primer arranque, noctalia descarga de `api.noctalia.dev` su
-template community (`yazi`) y la paleta *Catppuccin Mocha Lavender*. Sin red el
-tema arranca degradado hasta la siguiente conexión.
+Queda una cosa manual: **restaura tus fondos** en `~/Pictures/Wallpapers/`. El
+wallpaper y la paleta de matugen salen de la imagen que nombra `wallpaper` en
+`nix/home/plasma/default.nix`; si no existe, `rice-theme` usa un color de
+respaldo hasta el siguiente login.
 
 ---
 
@@ -169,41 +155,39 @@ tema arranca degradado hasta la siguiente conexión.
 
 | Cambio | Cómo se aplica |
 |---|---|
-| Editar un config del repo (`hypr`, `kitty`, `zsh`, …) | Nada: son symlinks vivos a `~/.dotfiles`. Para Hyprland, `hyprctl reload` |
+| Editar un config del repo (`nvim`, `zsh`, `yazi`, …) | Nada: son symlinks vivos a `~/.dotfiles` |
+| Cambiar el rice de KDE (atajos, panel, Krohnkite) | Editar `nix/home/plasma/default.nix` → `nixos-rebuild switch` |
 | Añadir o quitar un paquete | Editar `nix/home/packages.nix` o `nix/system/packages.nix` → `sudo nixos-rebuild switch --flake ~/.dotfiles#laptop` |
-| Cambiar algo del sistema (servicios, greeter, portales) | Editar `nix/system/*.nix` → mismo `nixos-rebuild switch` |
+| Cambiar algo del sistema (servicios, SDDM, Plasma) | Editar `nix/system/*.nix` → mismo `nixos-rebuild switch` |
 | Actualizar todo | `nix flake update --flake ~/.dotfiles && sudo nixos-rebuild switch --flake ~/.dotfiles#laptop` |
 | Probar sin activar | `sudo nixos-rebuild test --flake ~/.dotfiles#laptop` (no toca el bootloader) |
 | Deshacer | `sudo nixos-rebuild switch --rollback`, o elegir otra generación en el menú de arranque |
-| Ajustes de noctalia → repo | `noctalia-backup` (igual que en Arch) |
 | Limpiar generaciones viejas | Automático: `nix.gc` semanal, borra lo de más de 30 días |
 
 **Dónde tocar qué:**
 
 ```
 nix/hosts/laptop/     arranque, locale, usuario, ajustes de nix
-nix/system/desktop.nix    hyprland, portales, noctalia, fuentes, temas, zsh
-nix/system/greeter.nix    greetd + noctalia-greeter
+nix/system/desktop.nix    plasma, sddm, fuentes, dconf, zsh
 nix/system/services.nix   pipewire, udisks2, bluetooth
 nix/system/packages.nix   paquetes del sistema
 nix/home/dotfiles.nix     los symlinks a ~/.dotfiles
 nix/home/packages.nix     paquetes del usuario
+nix/home/plasma/          el rice de KDE (plasma-manager) + matugen
 ```
 
 ### Por qué los dotfiles no viven en `/nix/store`
 
-`nix/home/dotfiles.nix` usa `mkOutOfStoreSymlink`, así que `~/.config/kitty`
-apunta a `~/.dotfiles/kitty/.config/kitty` y **no** a un symlink de solo lectura
-del store. Es a propósito: noctalia reescribe en runtime
-`kitty/themes/noctalia.conf`, `btop/themes/noctalia.theme`,
-`yazi/flavors/noctalia.yazi/`, `~/.config/hypr/noctalia.lua` y la región
-`[palettes.noctalia]` dentro de `starship.toml`; y btop reescribe su propio
-`btop.conf` al salir. Contra el store, todas esas escrituras fallarían.
+`nix/home/dotfiles.nix` usa `mkOutOfStoreSymlink`, así que `~/.config/nvim`
+apunta a `~/.dotfiles/nvim/.config/nvim` y **no** a un symlink de solo lectura
+del store. Es a propósito: btop reescribe su `btop.conf` al salir, y lazy.nvim
+y `:LazyExtras` reescriben `lazy-lock.json` y `lazyvim.json`. Contra el store,
+todas esas escrituras fallarían.
 
 Dos consecuencias:
 
-- Los temas que genera noctalia caen **dentro del repo** y aparecen en
-  `git status`. Eso es lo esperado, no es basura que haya que revertir.
+- Esas escrituras caen **dentro del repo** y aparecen en `git status`. Eso es
+  lo esperado.
 - **`~/.dotfiles` es una dependencia del entorno.** Si borras o mueves el repo,
   los configs quedan colgando. No lo muevas sin actualizar `dotfiles.nix`.
 
@@ -211,44 +195,16 @@ Dos consecuencias:
 
 ## Troubleshooting
 
-**El greeter no ofrece ninguna sesión.**
-Comprueba que existe `/run/current-system/sw/share/wayland-sessions/hyprland.desktop`.
-Lo garantiza `environment.pathsToLink` en `nix/system/desktop.nix`: NixOS no
-enlaza ese directorio por defecto, y greetd arranca con un entorno vacío, así
-que `XDG_DATA_DIRS` no ayuda. Lista lo que ve el greeter con
-`noctalia-greeter sessions`; si la etiqueta no es `Hyprland`, ajusta
-`session.default` en `nix/system/greeter.nix`.
-
 **Me quedo sin entorno gráfico y no puedo entrar.**
 En el menú de arranque elige una generación anterior. Desde una TTY
 (`Ctrl+Alt+F2`), `sudo nixos-rebuild switch --rollback`.
-
-**Hyprland arranca sin keybinds.**
-`hyprctl configerrors` — vacío significa que carga bien. Si `~/.dotfiles` no
-está clonado, `~/.config/hypr/conf.d` es un symlink roto y no hay config que
-cargar.
-
-**El tema del greeter no cambia.**
-Revisa que `/var/lib/noctalia-greeter/greeter.toml` **no** tenga un bloque
-`[appearance.palette]`. Si lo tiene, alguien lo declaró en
-`nix/system/greeter.nix` y está ganando sobre el sync del shell.
-
-**El selector de ficheros abre un diálogo GTK en vez de kitty+yazi.**
-`~/.config/xdg-desktop-portal/hyprland-portals.conf` debe fijar
-`org.freedesktop.impl.portal.FileChooser=termfilechooser`, y la ruta absoluta de
-`yazi-wrapper.sh` en el config de termfilechooser tiene que existir:
-`ls /run/current-system/sw/share/xdg-desktop-portal-termfilechooser/`.
 
 **El sonido se corta al usar el micrófono por Bluetooth.**
 Es el cambio de perfil A2DP → HSP/HFP de WirePlumber, no un fallo. Está dejado
 así a propósito; ver `CLAUDE.md` §8.
 
-**Las teclas de volumen no responden.**
-El shell está caído: `pgrep noctalia`. Se arregla levantando noctalia, no
-tocando los binds — `conf.d/keybinds.lua` las enruta por `noctalia msg` para
-que salga su OSD.
-
 **Un binario descargado a mano no arranca** (`No such file or directory` sobre
 un ejecutable que sí existe). Espera `/lib64/ld-linux-x86-64.so.2`, que en NixOS
-no existe. Usa el paquete de nixpkgs, o un `nix-shell`/devShell. Esta config
-no activa `nix-ld`, y por eso SDKMAN se eliminó del `.zshrc`.
+no existe. Usa el paquete de nixpkgs, o un `nix-shell`/devShell. `nix-ld`
+(`nix/system/gaming.nix`) cubre lo habitual; si falta una lib, se añade a
+`programs.nix-ld.libraries` ahí.
