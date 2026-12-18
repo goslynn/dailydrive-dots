@@ -37,7 +37,12 @@ nixos-rebuild test --flake ~/.dotfiles#laptop --elevate run0
 ```
 
 It builds as the user and elevates only the activation through polkit (the
-dialog shows the command). `test` adds no boot entry: a reboot reverts it.
+dialog shows the command). The dialog gives up after ~25 s ("Failed to start
+transient service unit: Connection timed out", nothing applied): make sure
+the user is at the screen before launching, and if it times out, ask before
+retrying. The user can also run it themselves — always with
+`--flake ~/.dotfiles#laptop`; without it nixos-rebuild looks for a
+non-existent `nixos-config`. `test` adds no boot entry: a reboot reverts it.
 Fallback if run0 ever fails: `NIX_SUDOOPTS=-A SUDO_ASKPASS=$(command -v
 ksshaskpass) nixos-rebuild test --flake ~/.dotfiles#laptop --elevate sudo`.
 Never add NOPASSWD rules or global sudo timestamps.
