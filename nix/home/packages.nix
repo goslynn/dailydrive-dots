@@ -117,7 +117,6 @@
     # understand a plain Makefile project (cmake emits one on its own).
     bear
 
-	
     # ── Containers ──
     # The docker CLI and daemon come from virtualisation.docker in
     # nix/system/services.nix, not from here.

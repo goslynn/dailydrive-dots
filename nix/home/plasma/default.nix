@@ -684,11 +684,26 @@ in
         # ella. Lo hace el script ./follow-to-desktop (KWin no trae esa acción);
         # va también la forma con símbolo (Meta+!) porque en Wayland, según la
         # versión, KGlobalAccel ve Shift+1 como "!".
-        "Move Window and Follow to Desktop 1" = [ "Meta+Shift+1" "Meta+!" ];
-        "Move Window and Follow to Desktop 2" = [ "Meta+Shift+2" "Meta+@" ];
-        "Move Window and Follow to Desktop 3" = [ "Meta+Shift+3" "Meta+#" ];
-        "Move Window and Follow to Desktop 4" = [ "Meta+Shift+4" "Meta+$" ];
-        "Move Window and Follow to Desktop 5" = [ "Meta+Shift+5" "Meta+%" ];
+        "Move Window and Follow to Desktop 1" = [
+          "Meta+Shift+1"
+          "Meta+!"
+        ];
+        "Move Window and Follow to Desktop 2" = [
+          "Meta+Shift+2"
+          "Meta+@"
+        ];
+        "Move Window and Follow to Desktop 3" = [
+          "Meta+Shift+3"
+          "Meta+#"
+        ];
+        "Move Window and Follow to Desktop 4" = [
+          "Meta+Shift+4"
+          "Meta+$"
+        ];
+        "Move Window and Follow to Desktop 5" = [
+          "Meta+Shift+5"
+          "Meta+%"
+        ];
         # Liberados a mano: plasma-manager no borra atajos que dejan de
         # declararse, y si estos conservan Meta+Shift+N le ganan al script
         # (moverían la ventana sin cambiar de escritorio).
