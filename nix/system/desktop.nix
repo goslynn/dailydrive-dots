@@ -25,23 +25,66 @@
     defaultSession = "plasma";
   };
 
-  # Fuera lo que duplica apps que ya tienes (sioyek, mpv/imv, ghostty).
+  # Fuera lo que duplica apps que ya tienes (sioyek, mpv/imv, ghostty, yazi).
+  #
+  # Dolphin no solo sobra: registra org.freedesktop.FileManager1 en D-Bus, que
+  # es lo primero que prueban Brave ("mostrar en carpeta") y las notificaciones
+  # de Plasma. Mientras exista, contesta él y nunca se llega a mimeapps.list.
+  # Sin él, caen a xdg-open sobre la carpeta → inode/directory=yazi.desktop.
   environment.plasma6.excludePackages = with pkgs.kdePackages; [
     elisa
     okular
     gwenview
     konsole
     khelpcenter
+    dolphin
   ];
+
+  # ── Selector de archivos: yazi ───────────────────────
+  # xdg-desktop-portal-termfilechooser abre ghostty+yazi como diálogo de
+  # abrir/guardar (config en xdg-misc/.config/xdg-desktop-portal-termfilechooser).
+  #
+  # Su .portal solo se declara para wlroots y compañía (UseIn= no incluye KDE),
+  # así que hay que pedirlo a mano en kde-portals.conf. Este fichero de /etc/xdg
+  # sustituye entero al que trae plasma-workspace, por eso repite sus claves.
+  xdg.portal = {
+    extraPortals = [ pkgs.xdg-desktop-portal-termfilechooser ];
+    config.kde = {
+      default = [ "kde" ];
+      "org.freedesktop.impl.portal.FileChooser" = [ "termfilechooser" ];
+      "org.freedesktop.impl.portal.Settings" = [
+        "kde"
+        "gtk"
+      ];
+      "org.freedesktop.impl.portal.Secret" = [ "kwallet" ];
+      "org.freedesktop.impl.portal.Notification" = [ "plasmanotify" ];
+    };
+  };
+
+  # yazi-wrapper.sh vive en share/xdg-desktop-portal-termfilechooser/, que NixOS
+  # no enlaza en /run/current-system/sw por defecto; la config lo llama por esa
+  # ruta absoluta.
+  environment.pathsToLink = [ "/share/xdg-desktop-portal-termfilechooser" ];
+
+  # Que todas las apps pregunten al portal en vez de abrir su propio diálogo:
+  #   PLASMA_INTEGRATION_USE_PORTAL  apps Qt/KDE (si no, KFileDialog nativo)
+  #   GTK_USE_PORTAL                 GTK3 fuera de un sandbox
+  #   GDK_DEBUG=portals              GTK4, que ya no lee GTK_USE_PORTAL
+  # Brave/Chromium usa el portal por su cuenta cuando corre en Wayland.
+  environment.sessionVariables = {
+    # Sin esto los wrappers de nixpkgs (obsidian, bruno…) arrancan bajo
+    # XWayland, y su selector de archivos va por X11 en vez del portal.
+    NIXOS_OZONE_WL = "1";
+    PLASMA_INTEGRATION_USE_PORTAL = "1";
+    GTK_USE_PORTAL = "1";
+    GDK_DEBUG = "portals";
+  };
 
   # Lo que usan los applets de red, bluetooth, batería y perfiles de energía.
   networking.networkmanager.enable = true;
   hardware.bluetooth.enable = true;
   services.upower.enable = true;
   services.power-profiles-daemon.enable = true;
-
-  # Sin esto los wrappers de nixpkgs (obsidian, bruno…) arrancan bajo XWayland.
-  environment.sessionVariables.NIXOS_OZONE_WL = "1";
 
   environment.systemPackages = with pkgs; [
     # El script KWin. Va en el perfil de sistema para que KWin lo encuentre en
@@ -55,11 +98,24 @@
     # un layout por escritorio (layoutPerDesktop), el estado es de cada
     # escritorio: lo que se abre o se mueve a uno flotante flota, y lo que va a
     # uno con tiling se coloca en mosaico.
+    #
+    # Segundo parche: Krohnkite publica ese estado marcando el nombre del
+    # escritorio flotante con un U+200B al final (invisible). El widget de
+    # escritorios del panel lo lee de ahí para su icono tiling/floating.
     (kdePackages.krohnkite.overrideAttrs (old: {
-      patches = (old.patches or [ ]) ++ [ ../pkgs/krohnkite-floating-toggle.patch ];
+      patches = (old.patches or [ ]) ++ [
+        ../pkgs/krohnkite-floating-toggle.patch
+        ../pkgs/krohnkite-desktop-mode.patch
+      ];
     }))
 
     papirus-icon-theme
+
+    # Decoración de ventana y estilo de widgets Qt con forma Material (botones
+    # circulares, esquinas redondeadas). Tiene que estar en el perfil de
+    # sistema para que KWin y Qt encuentren sus plugins; la configuración está
+    # en nix/home/plasma.
+    klassy
 
     # GTK sigue los colores de KDE a través de Breeze-GTK (kde-gtk-config
     # genera ~/.config/gtk-{3,4}.0/colors.css desde el esquema activo), así
@@ -92,7 +148,21 @@
     nerd-fonts.caskaydia-cove # monospace de KDE (nix/home/plasma) y de la terminal
     noto-fonts
     noto-fonts-color-emoji
-    (callPackage ../pkgs/google-sans.nix { }) # fuente general de KDE
+
+    # Tipografía de Material 3: Google Sans Flex para la interfaz (títulos,
+    # menús, barras) y Roboto Flex para el texto corrido.
+    (callPackage ../pkgs/google-sans-flex.nix { })
+    roboto-flex
+    # Los glifos de Material Symbols como fuente, para usarlos en texto
+    # (widgets, starship…) con su ligadura: "home", "wifi"…
+    material-symbols
+  ];
+
+  # Lo que piden las apps que dicen "sans-serif" (web, documentos, Electron).
+  # Noto detrás cubre los alfabetos que Roboto Flex no trae.
+  fonts.fontconfig.defaultFonts.sansSerif = [
+    "Roboto Flex"
+    "Noto Sans"
   ];
 
   # ── gsettings ────────────────────────────────────────

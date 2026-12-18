@@ -1,0 +1,11 @@
+# Ghostty — https://ghostty.org/docs/config
+# Enlazado desde ~/.config/ghostty por nix/home/dotfiles.nix.
+
+# Decoración de KWin (Klassy) para que la ventana tenga las esquinas
+# redondeadas como el resto. La barra de título la oculta una excepción de
+# Klassy (nix/home/plasma/default.nix): Krohnkite coloca las ventanas y los
+# atajos de KWin las cierran/mueven, así que solo ocuparía sitio.
+window-decoration = server
+
+# Transparencia del fondo (el texto queda opaco).
+background-opacity = 0.9

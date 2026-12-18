@@ -48,6 +48,12 @@ in
     "git".source = link "git/.config/git";
     "mpv".source = link "mpv/.config/mpv";
     "sioyek".source = link "sioyek/.config/sioyek";
+    "ghostty".source = link "ghostty/.config/ghostty";
+
+    # Cómo lanza termfilechooser ghostty+yazi como selector de archivos. Qué
+    # backend atiende el FileChooser se decide en nix/system/desktop.nix.
+    "xdg-desktop-portal-termfilechooser".source =
+      link "xdg-misc/.config/xdg-desktop-portal-termfilechooser";
 
     # Neovim (LazyVim). Must be writable for the same reason as above:
     # lazy.nvim rewrites lazy-lock.json on every :Lazy update and :LazyExtras

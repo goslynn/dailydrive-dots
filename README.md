@@ -15,7 +15,7 @@ dotfiles y, en `nix/`, la declaración del sistema.
 
 - [Despliegue](#despliegue)
 - [Paquetes incluidos](#paquetes-incluidos)
-- [Escritorio: Plasma + Krohnkite + matugen](#escritorio-plasma--krohnkite--matugen)
+- [Escritorio: Plasma + Krohnkite + matugen + Material 3](#escritorio-plasma--krohnkite--matugen--material-3)
 - [Keybindings](#keybindings)
 - [Cómo modificar cada herramienta](#cómo-modificar-cada-herramienta)
 - [AppImages](#appimages)
@@ -90,11 +90,14 @@ sudo nixos-rebuild switch --flake ~/.dotfiles#laptop
 | `btop` `mpv`  | Monitor de sistema, reproductor                    |
 | `sioyek`      | Lector de PDF                                      |
 | `brave-origin`| Flags de arranque (inerte en NixOS, ver `nix/home/packages.nix`) |
-| `xdg-misc`    | `mimeapps.list`                                    |
+| `ghostty`     | Terminal: sin decoración, fondo al 80 %            |
+| `xdg-misc`    | `mimeapps.list`, selector de archivos (yazi por el portal) |
 | `nix/`        | Declaración del sistema (no se enlaza a `$HOME`)   |
 
-La terminal es **ghostty**, por ahora sin config (`~/.config/ghostty` no
-existe: valores por defecto).
+**yazi es el gestor de archivos para todo**: abrir carpetas
+(`inode/directory` en `mimeapps.list`), "mostrar en carpeta" de Brave (Dolphin
+no está instalado) y los diálogos de abrir/guardar de cualquier app, que van por
+`xdg-desktop-portal-termfilechooser` a ghostty+yazi (ver `nix/system/desktop.nix`).
 
 El **prompt (starship)** no está aquí: la config entera es una plantilla de
 matugen en `nix/home/plasma/matugen/starship.toml` (ver
@@ -106,7 +109,7 @@ matugen en `nix/home/plasma/matugen/starship.toml` (ver
 
 ---
 
-## Escritorio: Plasma + Krohnkite + matugen
+## Escritorio: Plasma + Krohnkite + matugen + Material 3
 
 | Pieza | Dónde |
 |---|---|
@@ -115,9 +118,9 @@ matugen en `nix/home/plasma/matugen/starship.toml` (ver
 | Plantillas de matugen (KDE, btop, yazi, starship) | `nix/home/plasma/matugen/` |
 | gsettings (modo oscuro para GTK4/libadwaita) | `nix/home/theming.nix` |
 
-**Color.** `rice-theme` corre en cada login: matugen saca un esquema Material 3
-del wallpaper declarado en `nix/home/plasma/default.nix` y renderiza las
-plantillas de `nix/home/plasma/matugen/`:
+**Color.** `rice-theme` corre en cada login: pone el wallpaper elegido, matugen
+saca de él un esquema Material 3 y renderiza las plantillas de
+`nix/home/plasma/matugen/`:
 
 | Plantilla | Sale en |
 |---|---|
@@ -133,8 +136,24 @@ ficheros de btop y yazi caen dentro del repo a través de los enlaces y están e
 `.gitignore`. btop y yazi cogen los colores nuevos al reabrirlos; starship, en
 el siguiente prompt.
 
-`rice-theme <imagen>` lo prueba en caliente con otra imagen; para dejarla fija,
-cambia `wallpaper` allí y reconstruye.
+**Wallpaper.** Cambiarlo es definitivo, sin rebuild:
+
+- **Meta+Shift+D** abre yazi (flotando) en `~/Pictures/Wallpapers/`; Enter
+  sobre una imagen la aplica, `q` cancela.
+- `rice-theme <imagen>` hace lo mismo desde la terminal.
+
+Las dos vías dejan `~/.local/state/rice/wallpaper` enlazado a la imagen, y cada
+login la vuelve a aplicar. La variable `wallpaper` de
+`nix/home/plasma/default.nix` solo se usa mientras ese enlace no existe o
+apunta a un fichero borrado. No cambies el fondo desde System Settings:
+los colores no lo siguen y en el siguiente login vuelve el elegido.
+
+**Material 3.** Además del color:
+
+| Pieza | Qué | Dónde |
+|---|---|---|
+| Tipografía | Google Sans Flex en la interfaz (títulos de ventana en Medium), Roboto Flex en el texto pequeño y como `sans-serif` de fontconfig | `nix/pkgs/google-sans-flex.nix`, `fonts` en `nix/home/plasma/default.nix` |
+| Ventanas y widgets | Klassy: botones circulares con glifos Material, esquinas de 12 px en ventanas y 8 px en controles, sin bordes ni separador | `configFile."klassy/klassyrc"` en `nix/home/plasma/default.nix` |
 
 **Tiling, por escritorio.** Cada escritorio virtual tiene su propio estado.
 `Meta+Shift+T` alterna el del escritorio actual entre tiling y flotante (el
@@ -160,6 +179,7 @@ declarado.
 | `Meta+F` | yazi (en ghostty) |
 | `Meta+B` | Brave |
 | `Meta+M` | btop (en ghostty) |
+| `Meta+Shift+D` | Cambiar wallpaper (yazi en ~/Pictures/Wallpapers) |
 | `Meta+Space` | KRunner |
 | `Meta+Q` | Cerrar ventana |
 | `Meta+H/J/K/L`, `Meta+flechas` | Foco |

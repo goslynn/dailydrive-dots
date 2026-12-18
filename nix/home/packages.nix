@@ -18,8 +18,11 @@
     fastfetch
 
     # ── Terminal ──
-    # Sin config todavía (~/.config/ghostty no existe): valores por defecto.
+    # Config en ghostty/.config/ghostty (sin decoración, fondo translúcido).
     ghostty
+
+    # Multiplexor de terminal para agentes (Claude Code y compañía).
+    herdr
 
     # ── TUI apps with configs in this repo ──
     yazi

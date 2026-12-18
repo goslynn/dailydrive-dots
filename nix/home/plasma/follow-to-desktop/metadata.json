@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Id": "followtodesktop",
+        "Name": "Follow to Desktop",
+        "Description": "Meta+Shift+N: mueve la ventana activa al escritorio N y cambia a él",
+        "Icon": "virtual-desktops",
+        "License": "MIT",
+        "Version": "1.0"
+    },
+    "KPackageStructure": "KWin/Script",
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

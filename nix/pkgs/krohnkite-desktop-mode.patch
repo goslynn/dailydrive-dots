@@ -1,0 +1,70 @@
+--- a/src/driver/kwindriver.ts
++++ b/src/driver/kwindriver.ts
+@@ -216,6 +216,9 @@
+   public main() {
+     if (this._started || this._disposed) return;
+     this._started = true;
++    /* A fresh layout store starts every desktop tiled; drop marks left over
++     * from the previous session or runtime. */
++    clearDesktopModes(this.workspace.desktops);
+     LOG?.send(LogModules.printConfig, undefined, `Config: ${CONFIG}`);
+     this._bindEvents();
+     this._bindShortcut();
+--- a/src/engine/layoutstore.ts
++++ b/src/engine/layoutstore.ts
+@@ -5,6 +5,26 @@
+     SPDX-License-Identifier: MIT
+ */
+ 
++/* Publish whether a desktop floats as an invisible mark (U+200B) at the end of
++ * its name. Desktop names reach Plasma widgets (VirtualDesktopInfo.desktopNames)
++ * with change notifications, so a panel applet can show the mode without any
++ * extra channel. */
++const FLOATING_MARK = "\u200B";
++
++function publishDesktopMode(vDesktop: VirtualDesktop, layout: ILayout): void {
++  const base = vDesktop.name.split(FLOATING_MARK).join("");
++  const name =
++    layout instanceof FloatingLayout ? base + FLOATING_MARK : base;
++  if (vDesktop.name !== name) vDesktop.name = name;
++}
++
++function clearDesktopModes(desktops: VirtualDesktop[]): void {
++  for (const vDesktop of desktops) {
++    const base = vDesktop.name.split(FLOATING_MARK).join("");
++    if (vDesktop.name !== base) vDesktop.name = base;
++  }
++}
++
+ class LayoutStoreEntry {
+   public get currentLayout(): ILayout {
+     return this.loadLayout(this.currentID);
+@@ -135,13 +155,18 @@
+ 
+   public cycleLayout(srf: ISurface, step: 1 | -1): ILayout | null {
+     if (srf.ignore) return null;
+-    return this.getEntry(srf).cycleLayout(step);
++    const layout = this.getEntry(srf).cycleLayout(step);
++    publishDesktopMode(srf.vDesktop, layout);
++    return layout;
+   }
+ 
+   public setLayout(srf: ISurface, layoutClassID: string): ILayout | null {
+     if (srf.ignore) return null;
+     if (CONFIG.layoutOrder.indexOf(layoutClassID) === -1) return null;
+-    return this.getEntry(srf).setLayout(layoutClassID);
++    const entry = this.getEntry(srf);
++    entry.setLayout(layoutClassID);
++    publishDesktopMode(srf.vDesktop, entry.currentLayout);
++    return entry.currentLayout;
+   }
+ 
+   private getEntry(srf: ISurface): LayoutStoreEntry {
+@@ -163,6 +188,7 @@
+           srf.activity,
+           srf.vDesktop.id,
+         );
++        publishDesktopMode(srf.vDesktop, this.store[srf.layoutId].currentLayout);
+       }
+     }
+     return this.store[srf.layoutId];

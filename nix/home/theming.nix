@@ -23,8 +23,8 @@
       cursor-theme = "breeze_cursors";
       cursor-size = 24;
 
-      font-name = "Google Sans 11";
-      document-font-name = "Google Sans 11";
+      font-name = "Google Sans Flex 11";
+      document-font-name = "Roboto Flex 11";
       monospace-font-name = "CaskaydiaCove Nerd Font 11";
       font-antialiasing = "rgba";
       font-hinting = "slight";

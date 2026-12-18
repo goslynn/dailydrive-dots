@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Id": "org.dotfiles.workspaces",
+        "Name": "Workspaces",
+        "Description": "Escritorios virtuales como puntos: acento el activo, tenue los vacíos",
+        "Icon": "virtual-desktops",
+        "Category": "Windows and Tasks",
+        "License": "MIT",
+        "Version": "1.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

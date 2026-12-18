@@ -145,9 +145,9 @@ sudo reboot
 Te recibe **SDDM**. Elige la sesión *Plasma (Wayland)* y entra.
 
 Queda una cosa manual: **restaura tus fondos** en `~/Pictures/Wallpapers/`. El
-wallpaper y la paleta de matugen salen de la imagen que nombra `wallpaper` en
-`nix/home/plasma/default.nix`; si no existe, `rice-theme` usa un color de
-respaldo hasta el siguiente login.
+primer wallpaper (y la paleta de matugen) sale de la imagen que nombra
+`wallpaper` en `nix/home/plasma/default.nix`; si no existe, `rice-theme` usa un
+color de respaldo. Luego elige el que quieras con Meta+Shift+D.
 
 ---
 
