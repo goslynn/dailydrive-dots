@@ -14,10 +14,10 @@
     wget
     stow # not used to deploy, but keeps the Arch-era workflow available
 
-    # wl-copy/wl-paste: el portapapeles de nvim y de cualquier script en Wayland.
+    # wl-copy/wl-paste: the clipboard for nvim and any script on Wayland.
     wl-clipboard
 
-    # Reproductor por defecto (xdg-misc/.config/mimeapps.list).
+    # Default player (xdg-misc/.config/mimeapps.list).
     mpv
 
     udisks2

@@ -1,18 +1,18 @@
-# Selector de archivos del portal → ghostty+yazi en vez del diálogo de KDE/GTK.
+# Portal file chooser → ghostty+yazi instead of the KDE/GTK dialog.
 # Man page: xdg-desktop-portal-termfilechooser(5)
 #
-# Quién responde al FileChooser lo decide xdg.portal.config.kde en
+# Who answers the FileChooser is decided by xdg.portal.config.kde in
 # nix/system/desktop.nix.
 #
-# cmd tiene que ser una ruta absoluta: el portal corre con un entorno mínimo y
-# no busca en $PATH. El paquete instala los wrappers en
-# share/xdg-desktop-portal-termfilechooser/, que llega al perfil de sistema por
-# environment.pathsToLink (también en desktop.nix).
+# cmd must be an absolute path: the portal runs with a minimal environment and
+# does not search $PATH. The package installs the wrappers in
+# share/xdg-desktop-portal-termfilechooser/, which reaches the system profile
+# through environment.pathsToLink (also in desktop.nix).
 #
-# TERMCMD: el wrapper hace `$TERMCMD yazi --chooser-file=…`, así que -e va al
-# final. --gtk-single-instance=false para que ghostty abra un proceso propio y
-# el wrapper espere a que yazi termine; si se lo pasara a una instancia ya
-# abierta, el comando volvería al momento y el portal no recibiría nada.
+# TERMCMD: the wrapper runs `$TERMCMD yazi --chooser-file=…`, so -e goes last.
+# --gtk-single-instance=false so ghostty starts a process of its own and the
+# wrapper waits for yazi to finish; handed to an instance already open, the
+# command would return at once and the portal would receive nothing.
 [filechooser]
 cmd=/run/current-system/sw/share/xdg-desktop-portal-termfilechooser/yazi-wrapper.sh
 default_dir=$HOME

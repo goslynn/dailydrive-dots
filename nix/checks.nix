@@ -31,7 +31,9 @@ let
     text = ''
       status=0
       for f in "$@"; do
-        if grep -nP '[áéíóúÁÉÍÓÚñÑ¿¡]' -- "$f" | grep -v 'english-ok'; then
+        # An alternation, not a [...] class: in the sandbox's C locale a class
+        # would match single bytes of any multi-byte UTF-8 character.
+        if grep -nE '(á|é|í|ó|ú|Á|É|Í|Ó|Ú|ñ|Ñ|¿|¡)' -- "$f" | grep -v 'english-ok'; then
           echo "^ $f: non-English text (CLAUDE.md: English everywhere)" >&2
           status=1
         fi

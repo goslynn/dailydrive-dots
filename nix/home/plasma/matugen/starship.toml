@@ -1,6 +1,6 @@
-# starship — plantilla de matugen: ~/.dotfiles/nix/home/plasma/matugen/starship.toml
-# ~/.config/starship.toml es lo que rice-theme renderiza a partir de ella y se
-# reescribe en cada login. Edita la plantilla y corre `rice-theme`, sin rebuild.
+# starship — matugen template: ~/.dotfiles/nix/home/plasma/matugen/starship.toml
+# ~/.config/starship.toml is what rice-theme renders from it, rewritten on
+# every login. Edit the template and run `rice-theme`, no rebuild.
 
 palette = "matugen"
 format = """
@@ -60,10 +60,10 @@ style = "bright-black"
 detect_extensions = ["java", "jar", "gradle", "pom.xml"]
 detect_files = ["pom.xml", "build.gradle", "build.gradle.kts"]
 
-# ── Paleta: la rellena matugen ──
+# ── Palette: filled in by matugen ──
 
 [palettes.matugen]
-# Colores estándar (los custom_colors de matugen, armonizados al wallpaper)
+# Standard colours (matugen's custom_colors, harmonised to the wallpaper)
 blue      = "{{colors.blue.default.hex}}"
 red       = "{{colors.red.default.hex}}"
 green     = "{{colors.green.default.hex}}"
@@ -73,7 +73,7 @@ magenta   = "{{colors.magenta.default.hex}}"
 white     = "{{colors.on_surface_variant.default.hex}}"
 black     = "{{colors.surface_container_highest.default.hex}}"
 
-# Nombres extendidos estilo Catppuccin
+# Extended Catppuccin-style names
 rosewater = "{{colors.yellow.default.hex}}"
 flamingo  = "{{colors.red.default.hex}}"
 pink      = "{{colors.magenta.default.hex}}"
@@ -85,12 +85,12 @@ sky       = "{{colors.cyan.default.hex}}"
 sapphire  = "{{colors.blue.default.hex}}"
 lavender  = "{{colors.primary.default.hex}}"
 
-# Texto
+# Text
 text      = "{{colors.on_surface.default.hex}}"
 subtext1  = "{{colors.on_surface_variant.default.hex}}"
 subtext0  = "{{colors.outline.default.hex}}"
 
-# Superficies
+# Surfaces
 overlay2  = "{{colors.outline.default.hex}}"
 overlay1  = "{{colors.outline.default.hex}}"
 overlay0  = "{{colors.outline_variant.default.hex}}"

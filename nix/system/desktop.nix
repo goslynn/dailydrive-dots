@@ -1,21 +1,21 @@
-# Escritorio: KDE Plasma 6 + SDDM, más lo que cualquier sesión gráfica
-# necesita (GPU, fuentes, dconf, zsh, política del navegador).
+# Desktop: KDE Plasma 6 + SDDM, plus what any graphical session needs (GPU,
+# fonts, dconf, zsh, browser policy).
 #
-# Aquí solo va lo que tiene que existir a nivel de sistema. El rice en sí —
-# atajos, panel, Krohnkite, matugen, fuentes de KDE — es de home-manager y
-# está en nix/home/plasma/, declarado con plasma-manager.
+# Only what has to exist at system level goes here. The rice itself —
+# shortcuts, panel, Krohnkite, matugen, KDE fonts — belongs to home-manager
+# and lives in nix/home/plasma/, declared with plasma-manager.
 { pkgs, ... }:
 {
   # ── GPU ──────────────────────────────────────────────
-  # hardware-configuration.nix deja boot.initrd.kernelModules vacío, así que
-  # amdgpu solo carga en la fase normal de arranque, varios segundos después de
-  # multi-user.target. Cargarlo desde el initrd (early KMS) deja /dev/dri listo
-  # antes de que arranque el display manager, sin carreras con la GPU.
+  # hardware-configuration.nix leaves boot.initrd.kernelModules empty, so
+  # amdgpu only loads in the normal boot stage, several seconds after
+  # multi-user.target. Loading it from the initrd (early KMS) has /dev/dri
+  # ready before the display manager starts, with no races for the GPU.
   boot.initrd.kernelModules = [ "amdgpu" ];
 
   # ── Plasma + login ───────────────────────────────────
-  # El módulo de plasma6 ya trae kwallet + su PAM para SDDM, que es el
-  # proveedor de org.freedesktop.secrets, y xdg-desktop-portal-kde.
+  # The plasma6 module already brings kwallet + its PAM for SDDM, which is
+  # the org.freedesktop.secrets provider, and xdg-desktop-portal-kde.
   services.desktopManager.plasma6.enable = true;
   services.displayManager = {
     sddm = {
@@ -25,12 +25,14 @@
     defaultSession = "plasma";
   };
 
-  # Fuera lo que duplica apps que ya tienes (sioyek, mpv/imv, ghostty, yazi).
+  # Out with what duplicates apps already here (sioyek, mpv/imv, ghostty,
+  # yazi).
   #
-  # Dolphin no solo sobra: registra org.freedesktop.FileManager1 en D-Bus, que
-  # es lo primero que prueban Brave ("mostrar en carpeta") y las notificaciones
-  # de Plasma. Mientras exista, contesta él y nunca se llega a mimeapps.list.
-  # Sin él, caen a xdg-open sobre la carpeta → inode/directory=yazi.desktop.
+  # Dolphin is not just redundant: it registers org.freedesktop.FileManager1
+  # on D-Bus, which is the first thing Brave ("show in folder") and Plasma's
+  # notifications try. While it exists it answers, and mimeapps.list is never
+  # reached. Without it they fall back to xdg-open on the folder →
+  # inode/directory=yazi.desktop.
   environment.plasma6.excludePackages = with pkgs.kdePackages; [
     elisa
     okular
@@ -40,13 +42,14 @@
     dolphin
   ];
 
-  # ── Selector de archivos: yazi ───────────────────────
-  # xdg-desktop-portal-termfilechooser abre ghostty+yazi como diálogo de
-  # abrir/guardar (config en xdg-misc/.config/xdg-desktop-portal-termfilechooser).
+  # ── File chooser: yazi ───────────────────────────────
+  # xdg-desktop-portal-termfilechooser opens ghostty+yazi as the open/save
+  # dialog (config in xdg-misc/.config/xdg-desktop-portal-termfilechooser).
   #
-  # Su .portal solo se declara para wlroots y compañía (UseIn= no incluye KDE),
-  # así que hay que pedirlo a mano en kde-portals.conf. Este fichero de /etc/xdg
-  # sustituye entero al que trae plasma-workspace, por eso repite sus claves.
+  # Its .portal file is only declared for wlroots and friends (UseIn= does not
+  # include KDE), so it has to be requested by hand in kde-portals.conf. This
+  # /etc/xdg file replaces the one plasma-workspace ships entirely, which is
+  # why it repeats its keys.
   xdg.portal = {
     extraPortals = [ pkgs.xdg-desktop-portal-termfilechooser ];
     config.kde = {
@@ -61,47 +64,48 @@
     };
   };
 
-  # yazi-wrapper.sh vive en share/xdg-desktop-portal-termfilechooser/, que NixOS
-  # no enlaza en /run/current-system/sw por defecto; la config lo llama por esa
-  # ruta absoluta.
+  # yazi-wrapper.sh lives in share/xdg-desktop-portal-termfilechooser/, which
+  # NixOS does not link into /run/current-system/sw by default; the config
+  # calls it by that absolute path.
   environment.pathsToLink = [ "/share/xdg-desktop-portal-termfilechooser" ];
 
-  # Que todas las apps pregunten al portal en vez de abrir su propio diálogo:
-  #   PLASMA_INTEGRATION_USE_PORTAL  apps Qt/KDE (si no, KFileDialog nativo)
-  #   GTK_USE_PORTAL                 GTK3 fuera de un sandbox
-  #   GDK_DEBUG=portals              GTK4, que ya no lee GTK_USE_PORTAL
-  # Brave/Chromium usa el portal por su cuenta cuando corre en Wayland.
+  # Make every app ask the portal instead of opening its own dialog:
+  #   PLASMA_INTEGRATION_USE_PORTAL  Qt/KDE apps (otherwise native KFileDialog)
+  #   GTK_USE_PORTAL                 GTK3 outside a sandbox
+  #   GDK_DEBUG=portals              GTK4, which no longer reads GTK_USE_PORTAL
+  # Brave/Chromium uses the portal on its own when running on Wayland.
   environment.sessionVariables = {
-    # Sin esto los wrappers de nixpkgs (obsidian, bruno…) arrancan bajo
-    # XWayland, y su selector de archivos va por X11 en vez del portal.
+    # Without this nixpkgs' wrappers (obsidian, bruno…) start under
+    # XWayland, and their file chooser goes through X11 instead of the
+    # portal.
     NIXOS_OZONE_WL = "1";
     PLASMA_INTEGRATION_USE_PORTAL = "1";
     GTK_USE_PORTAL = "1";
     GDK_DEBUG = "portals";
   };
 
-  # Lo que usan los applets de red, bluetooth, batería y perfiles de energía.
+  # What the network, bluetooth, battery and power-profile applets use.
   networking.networkmanager.enable = true;
   hardware.bluetooth.enable = true;
   services.upower.enable = true;
   services.power-profiles-daemon.enable = true;
 
   environment.systemPackages = with pkgs; [
-    # El script KWin. Va en el perfil de sistema para que KWin lo encuentre en
-    # /run/current-system/sw/share/kwin/scripts; plasma-manager solo lo
-    # habilita y lo configura.
+    # The KWin script. It goes in the system profile so KWin finds it in
+    # /run/current-system/sw/share/kwin/scripts; plasma-manager only enables
+    # and configures it.
     #
-    # Parche: el layout Floating alterna como Monocle. De serie, pulsar
-    # Monocle estando en Monocle vuelve al layout anterior, pero Floating no
-    # tiene vuelta. Con esto el atajo de Floating (Meta+Shift+T, ver
-    # nix/home/plasma) es un interruptor tiling on/off. Como Krohnkite guarda
-    # un layout por escritorio (layoutPerDesktop), el estado es de cada
-    # escritorio: lo que se abre o se mueve a uno flotante flota, y lo que va a
-    # uno con tiling se coloca en mosaico.
+    # Patch: the Floating layout toggles like Monocle. Stock, pressing Monocle
+    # while in Monocle goes back to the previous layout, but Floating has no
+    # way back. With this, the Floating shortcut (Meta+Shift+T, see
+    # nix/home/plasma) is a tiling on/off switch. As Krohnkite keeps one
+    # layout per desktop (layoutPerDesktop), the state belongs to each
+    # desktop: whatever opens on or moves to a floating one floats, and
+    # whatever goes to a tiling one is tiled.
     #
-    # Segundo parche: Krohnkite publica ese estado marcando el nombre del
-    # escritorio flotante con un U+200B al final (invisible). El widget de
-    # escritorios del panel lo lee de ahí para su icono tiling/floating.
+    # Second patch: Krohnkite publishes that state by marking the floating
+    # desktop's name with a trailing U+200B (invisible). The panel's desktops
+    # widget reads it from there for its tiling/floating icon.
     (kdePackages.krohnkite.overrideAttrs (old: {
       patches = (old.patches or [ ]) ++ [
         ../pkgs/krohnkite-floating-toggle.patch
@@ -111,15 +115,14 @@
 
     papirus-icon-theme
 
-    # Decoración de ventana y estilo de widgets Qt con forma Material (botones
-    # circulares, esquinas redondeadas). Tiene que estar en el perfil de
-    # sistema para que KWin y Qt encuentren sus plugins; la configuración está
-    # en nix/home/plasma.
+    # Material-shaped window decoration and Qt widget style (circular
+    # buttons, rounded corners). It has to be in the system profile for KWin
+    # and Qt to find its plugins; the configuration is in nix/home/plasma.
     klassy
 
-    # GTK sigue los colores de KDE a través de Breeze-GTK (kde-gtk-config
-    # genera ~/.config/gtk-{3,4}.0/colors.css desde el esquema activo), así
-    # que el esquema de matugen llega solo a las apps GTK.
+    # GTK follows KDE's colours through Breeze-GTK (kde-gtk-config generates
+    # ~/.config/gtk-{3,4}.0/colors.css from the active scheme), so matugen's
+    # scheme reaches GTK apps on its own.
     kdePackages.breeze-gtk
 
     matugen
@@ -145,29 +148,29 @@
   # fallback and draws kana/kanji as empty boxes.
   fonts.fontDir.enable = true;
   fonts.packages = with pkgs; [
-    nerd-fonts.caskaydia-cove # monospace de KDE (nix/home/plasma) y de la terminal
+    nerd-fonts.caskaydia-cove # KDE's monospace (nix/home/plasma) and the terminal's
     noto-fonts
     noto-fonts-color-emoji
 
-    # Tipografía de Material 3: Google Sans Flex para la interfaz (títulos,
-    # menús, barras) y Roboto Flex para el texto corrido.
+    # Material 3 typography: Google Sans Flex for the interface (titles,
+    # menus, bars) and Roboto Flex for running text.
     (callPackage ../pkgs/google-sans-flex.nix { })
     roboto-flex
-    # Los glifos de Material Symbols como fuente, para usarlos en texto
-    # (widgets, starship…) con su ligadura: "home", "wifi"…
+    # Material Symbols glyphs as a font, to use them in text (widgets,
+    # starship…) through their ligature: "home", "wifi"…
     material-symbols
   ];
 
-  # Lo que piden las apps que dicen "sans-serif" (web, documentos, Electron).
-  # Noto detrás cubre los alfabetos que Roboto Flex no trae.
+  # What apps asking for "sans-serif" get (web, documents, Electron). Noto
+  # behind it covers the scripts Roboto Flex lacks.
   fonts.fontconfig.defaultFonts.sansSerif = [
     "Roboto Flex"
     "Noto Sans"
   ];
 
   # ── gsettings ────────────────────────────────────────
-  # dconf es lo que lee xdg-desktop-portal-gtk y kde-gtk-config escribe; los
-  # valores están en nix/home/theming.nix.
+  # dconf is what xdg-desktop-portal-gtk reads and kde-gtk-config writes; the
+  # values are in nix/home/theming.nix.
   programs.dconf.enable = true;
 
   # ── Shell ────────────────────────────────────────────

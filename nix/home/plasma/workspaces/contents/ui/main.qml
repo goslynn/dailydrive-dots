@@ -1,24 +1,25 @@
-// Escritorios virtuales como puntos, sin nombres ni miniaturas:
+// Virtual desktops as dots, no names or thumbnails:
 //
-//   activo    píldora alargada en color acento
-//   ocupado   punto con el color del texto, medio opaco
-//   vacío     punto casi apagado
+//   active    elongated pill in the accent colour
+//   occupied  dot in the text colour, half opaque
+//   empty     dot, nearly off
 //
-// Clic cambia de escritorio; la rueda pasa al siguiente/anterior.
+// Click switches desktop; the wheel moves to the next/previous one.
 //
-// A la derecha, el modo del escritorio activo como icon button tonal de M3
+// On the right, the active desktop's mode as an M3 tonal icon button
 // (Material Symbols Rounded):
 //
-//   tiling    "dashboard" relleno sobre contenedor en acento
-//   floating  "filter_none" en contorno, sin contenedor
+//   tiling    filled "dashboard" on an accent container
+//   floating  outlined "filter_none", no container
 //
-// Clic en él alterna el modo (el mismo atajo de Krohnkite, Meta+Shift+T).
-// El estado lo publica Krohnkite parcheado (nix/pkgs/krohnkite-desktop-mode.patch)
-// como un U+200B al final del nombre del escritorio flotante.
+// Clicking it toggles the mode (same as Krohnkite's Meta+Shift+T).
+// The state is published by the patched Krohnkite
+// (nix/pkgs/krohnkite-desktop-mode.patch) as a trailing U+200B on the
+// floating desktop's name.
 //
-// Los colores salen de Kirigami.Theme, o sea del esquema activo (matugen).
-// El cambio va por D-Bus a KWin porque VirtualDesktopInfo.requestActivate
-// no está expuesto a QML.
+// Colours come from Kirigami.Theme, i.e. the active scheme (matugen).
+// Switching goes to KWin over D-Bus because
+// VirtualDesktopInfo.requestActivate is not exposed to QML.
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
@@ -44,14 +45,14 @@ PlasmoidItem {
         return name.endsWith(floatingMark);
     }
 
-    // { idDeEscritorio: true } para los que tienen alguna ventana.
+    // { desktopId: true } for those that have some window.
     property var occupied: ({})
 
     function recount() {
         const occ = {};
         for (let i = 0; i < taskRepeater.count; ++i) {
             const t = taskRepeater.itemAt(i);
-            // Las ventanas "en todos los escritorios" encenderían todos.
+            // Windows "on all desktops" would light up every one.
             if (!t || !t.isWindow || t.onAll) {
                 continue;
             }
@@ -96,8 +97,8 @@ PlasmoidItem {
         activity: activityInfo.currentActivity
     }
 
-    // Delegados invisibles: la forma sencilla de leer roles del modelo y
-    // enterarse cuando una ventana cambia de escritorio.
+    // Invisible delegates: the simple way to read the model's roles and
+    // notice when a window changes desktop.
     Repeater {
         id: taskRepeater
         model: tasksModel
@@ -180,9 +181,9 @@ PlasmoidItem {
                 }
             }
 
-            // Icon button tonal (M3): 24 de icono en un contenedor de forma
-            // completa. Las proporciones salen de `dot` para escalar con la
-            // fuente como los puntos.
+            // Tonal icon button (M3): a 24 icon in a fully rounded container.
+            // The proportions derive from `dot` so it scales with the font
+            // like the dots.
             MouseArea {
                 id: mode
                 anchors.verticalCenter: parent.verticalCenter
@@ -206,7 +207,7 @@ PlasmoidItem {
                     }
                 }
 
-                // State layer: 8 % del color del contenido al pasar por encima.
+                // State layer: 8 % of the content colour on hover.
                 Rectangle {
                     anchors.fill: parent
                     radius: height / 2

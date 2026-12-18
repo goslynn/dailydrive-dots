@@ -1,42 +1,44 @@
-# El rice: KDE Plasma 6 con
+# The rice: KDE Plasma 6 with
 #
-#   Krohnkite      tiling dinámico, conmutable por escritorio con Meta+Shift+T
-#   matugen        colores Material 3 derivados del wallpaper, un solo origen
-#                  para KDE (Qt), GTK (vía Breeze-GTK), btop, yazi y starship
-#   Material 3     Google Sans Flex + Roboto Flex, y Klassy para
-#                  decoración y widgets con forma M3
-#   plasma-manager todo lo anterior declarado aquí en vez de clicado en
+#   Krohnkite      dynamic tiling, toggled per desktop with Meta+Shift+T
+#   matugen        Material 3 colours derived from the wallpaper, one source
+#                  for KDE (Qt), GTK (through Breeze-GTK), btop, yazi and starship
+#   Material 3     Google Sans Flex + Roboto Flex, and Klassy for
+#                  M3-shaped decorations and widgets
+#   plasma-manager all of the above declared here instead of clicked in
 #                  System Settings
 #
-# Lo de sistema (Plasma, SDDM, el paquete de Krohnkite) está en
+# The system side (Plasma, SDDM, the Krohnkite package) is in
 # nix/system/desktop.nix.
 #
-# Cómo fluye el color:
+# How colour flows:
 #
 #   wallpaper ──matugen──┬─▶ ~/.local/share/color-schemes/Matugen.colors
 #                        │       └─ plasma-apply-colorscheme ─▶ Qt/KDE
 #                        │            └─ kde-gtk-config ─▶ gtk-{3,4}.0/colors.css ─▶ GTK
 #                        ├─▶ ~/.config/btop/themes/matugen.theme
 #                        ├─▶ ~/.config/yazi/flavors/matugen.yazi/
-#                        └─▶ ~/.config/starship.toml (la config entera es plantilla)
+#                        └─▶ ~/.config/starship.toml (the whole config is a template)
 #
-# Las plantillas están en ./matugen/ y se leen desde ~/.dotfiles, no desde el
-# store: editar una y correr `rice-theme` basta, sin rebuild. btop y yazi
-# escriben su resultado a través del enlace al repo; esos ficheros generados
-# están en .gitignore.
+# The templates are in ./matugen/ and are read from ~/.dotfiles, not from the
+# store: editing one and running `rice-theme` is enough, no rebuild. btop and
+# yazi get their output written through the link into the repo; those
+# generated files are in .gitignore.
 #
-# `rice-theme` hace ese recorrido y además pone el fondo. `rice-theme <imagen>`
-# cambia de wallpaper para siempre: aplica fondo y colores al momento y deja
-# ~/.local/state/rice/wallpaper (un enlace) apuntando a la imagen. En cada
-# login `rice-theme` sin argumentos vuelve a aplicar lo que diga ese enlace.
-# `wallpaper` (abajo) es solo el valor de partida, mientras el enlace no
-# exista (instalación nueva) o apunte a una imagen borrada.
+# `rice-theme` walks that path and also sets the background.
+# `rice-theme <image>` changes the wallpaper for good: it applies background
+# and colours at once and leaves ~/.local/state/rice/wallpaper (a link)
+# pointing at the image. On every login `rice-theme` with no arguments
+# re-applies whatever that link says. `wallpaper` (below) is only the
+# starting value, while the link does not exist (fresh install) or points at
+# a deleted image.
 #
-# Meta+Shift+D abre `rice-wallpaper`: yazi en ~/Pictures/Wallpapers, Enter
-# sobre una imagen = `rice-theme <imagen>`.
+# Meta+Shift+D opens `rice-wallpaper`: yazi in ~/Pictures/Wallpapers, Enter
+# on an image = `rice-theme <image>`.
 #
-# El fondo NO se declara en programs.plasma.workspace.wallpaper: plasma-manager
-# lo reaplicaría al cambiar la config y pisaría la elección.
+# The background is NOT declared in programs.plasma.workspace.wallpaper:
+# plasma-manager would re-apply it whenever the config changes and override
+# the choice.
 {
   config,
   pkgs,
@@ -46,14 +48,15 @@ let
   home = config.home.homeDirectory;
   templates = "${home}/.dotfiles/nix/home/plasma/matugen";
 
-  # Rutas fuera del store a propósito: es tu galería, no algo que versionar.
+  # Paths outside the store on purpose: it's your gallery, not something to
+  # version.
   wallpapers = "${home}/Pictures/Wallpapers";
-  # El de partida; el vigente es el que apunte el enlace de estado.
+  # The starting one; the current one is whatever the state link points at.
   wallpaper = "${wallpapers}/import-3140ae9d-738e-4168-a050-52832d666ecc.png";
-  # Estado, no config: lo escribe rice-theme, no Nix.
+  # State, not config: rice-theme writes it, not Nix.
   currentWallpaper = "${config.xdg.stateHome}/rice/wallpaper";
 
-  # Material 3 "content": sigue de cerca el color dominante de la imagen.
+  # Material 3 "content": follows the image's dominant colour closely.
   matugenArgs = "-m dark -t scheme-content";
 
   seeds = import ./matugen/seeds.nix;
@@ -81,8 +84,8 @@ let
         input_path = "${templates}/yazi-tmtheme.xml";
         output_path = "${config.xdg.configHome}/yazi/flavors/matugen.yazi/tmtheme.xml";
       };
-      # Salida a un fichero real: ~/.config/starship.toml ya no es un enlace
-      # (ver ../dotfiles.nix). Si lo fuera, matugen escribiría a través de él.
+      # Output to a real file: ~/.config/starship.toml is no longer a link
+      # (see ../dotfiles.nix). If it were, matugen would write through it.
       starship = {
         input_path = "${templates}/starship.toml";
         output_path = "${config.xdg.configHome}/starship.toml";
@@ -103,13 +106,13 @@ let
       statelink="${currentWallpaper}"
 
       if [ "$#" -gt 0 ]; then
-        # Ruta absoluta y real: el enlace tiene que valer desde cualquier
-        # directorio, y Plasma solo cambia de fondo si cambia la URL.
+        # Absolute, resolved path: the link has to work from any directory,
+        # and Plasma only changes the background when the URL changes.
         wall="$(realpath -e -- "$1")"
         case "$(file -b -L --mime-type -- "$wall")" in
           image/*) ;;
           *)
-            echo "rice-theme: $wall no es una imagen" >&2
+            echo "rice-theme: $wall is not an image" >&2
             exit 1
             ;;
         esac
@@ -124,21 +127,21 @@ let
       before="$(sha256sum "$scheme" 2>/dev/null || true)"
 
       if [ -r "$wall" ]; then
-        # --source-color-index: sin él matugen 4 pregunta por terminal cuando
-        # la imagen tiene varios candidatos, y en el autostart no hay terminal.
+        # --source-color-index: without it matugen 4 asks on the terminal when
+        # the image has several candidates, and autostart has no terminal.
         matugen image "$wall" -c ${matugenConfig} ${matugenArgs} --source-color-index 0 -q
       else
-        echo "rice-theme: no encuentro $wall, uso el color de respaldo" >&2
+        echo "rice-theme: cannot find $wall, using the fallback colour" >&2
         matugen color hex "${seeds.fallback}" -c ${matugenConfig} ${matugenArgs} -q
       fi
 
       after="$(sha256sum "$scheme")"
       current="$(kreadconfig6 --file kdeglobals --group General --key ColorScheme || true)"
 
-      # plasma-apply-colorscheme no recarga un esquema que ya está activo
-      # aunque el fichero haya cambiado ("already set"). Pasar por otro lo
-      # fuerza; solo se hace si de verdad cambió algo, para no parpadear en
-      # cada login.
+      # plasma-apply-colorscheme does not reload a scheme that is already
+      # active even if the file changed ("already set"). Going through another
+      # one forces it; only done when something really changed, so it doesn't
+      # flicker on every login.
       if [ "$before" != "$after" ] || [ "$current" != Matugen ]; then
         if [ "$current" = Matugen ]; then
           plasma-apply-colorscheme BreezeDark >/dev/null
@@ -147,12 +150,12 @@ let
       fi
 
       if [ -r "$wall" ]; then
-        # Siempre, también en el login: es quien manda sobre el fondo. Con la
-        # misma imagen que ya está, Plasma no hace nada visible.
+        # Always, on login too: this is what owns the background. With the
+        # same image already set, Plasma does nothing visible.
         plasma-apply-wallpaperimage "$wall" >/dev/null
       fi
 
-      # Se guarda al final: solo si todo lo anterior salió bien.
+      # Saved last: only if everything above went well.
       if [ "$#" -gt 0 ]; then
         mkdir -p "$(dirname -- "$statelink")"
         ln -sfn -- "$wall" "$statelink"
@@ -160,8 +163,8 @@ let
     '';
   };
 
-  # Selector: yazi como diálogo. Corre dentro de la terminal, así que da igual
-  # si ghostty reutiliza una instancia. q sin elegir = cancelar.
+  # Picker: yazi as a dialog. It runs inside the terminal, so it doesn't
+  # matter whether ghostty reuses an instance. q without picking = cancel.
   rice-wallpaper = pkgs.writeShellApplication {
     name = "rice-wallpaper";
     runtimeInputs = with pkgs; [
@@ -177,8 +180,8 @@ let
 
       while :; do
         : >"$pick"
-        # --chooser-file: Enter sobre un fichero escribe su ruta y sale; sobre
-        # un directorio, entra.
+        # --chooser-file: Enter on a file writes its path and quits; on a
+        # directory, enters it.
         yazi --chooser-file="$pick" "$dir"
         [ -s "$pick" ] || exit 0
 
@@ -187,28 +190,28 @@ let
           image/*) break ;;
         esac
         dir="$(dirname -- "$wall")"
-        printf '\n  %s no es una imagen. Enter para volver.' "$(basename -- "$wall")"
+        printf '\n  %s is not an image. Enter to go back.' "$(basename -- "$wall")"
         read -r _ || true
       done
 
       if ! rice-theme "$wall"; then
-        printf '\n  rice-theme falló. Enter para cerrar.'
+        printf '\n  rice-theme failed. Enter to close.'
         read -r _ || true
         exit 1
       fi
     '';
   };
 
-  # Pantallazos. Spectacle en modo fondo (-b -n: sin ventana ni notificación)
-  # guarda a ~/Pictures/Screenshots; el portapapeles lo pone wl-copy, porque
-  # el -c de Spectacle no copia si también se da -o.
+  # Screenshots. Spectacle in background mode (-b -n: no window, no
+  # notification) saves to ~/Pictures/Screenshots; wl-copy puts it on the
+  # clipboard, because Spectacle's -c does not copy when -o is also given.
   #
-  #   rice-shot full     pantalla completa
-  #   rice-shot region   región rectangular
-  #   rice-shot edit     región, y luego abre el editor de Spectacle sobre el
-  #                      fichero ya guardado
+  #   rice-shot full     whole screen
+  #   rice-shot region   rectangular region
+  #   rice-shot edit     region, then opens Spectacle's editor on the
+  #                      already saved file
   #
-  # Esc en la selección de región = no se guarda ni se copia nada.
+  # Esc during region selection = nothing is saved or copied.
   rice-shot = pkgs.writeShellApplication {
     name = "rice-shot";
     runtimeInputs = with pkgs; [
@@ -223,7 +226,7 @@ let
         full) area=-f ;;
         region | edit) area=-r ;;
         *)
-          echo "uso: rice-shot [full|region|edit]" >&2
+          echo "usage: rice-shot [full|region|edit]" >&2
           exit 2
           ;;
       esac
@@ -243,9 +246,10 @@ let
     '';
   };
 
-  # Clase propia para la ventana del selector: Krohnkite la deja flotando
-  # (ignoreClass, abajo) y la excepción de Klassy "ghostty" la sigue cogiendo.
-  # --gtk-single-instance=false porque una instancia ya abierta ignora --class.
+  # A class of its own for the picker window: Krohnkite leaves it floating
+  # (ignoreClass, below) and Klassy's "ghostty" exception still matches it.
+  # --gtk-single-instance=false because an instance already running ignores
+  # --class.
   wallpickerClass = "org.dotfiles.ghostty.wallpicker";
 
 in
@@ -256,21 +260,21 @@ in
     rice-shot
   ];
 
-  # Plasma busca plasmoides de usuario aquí; el Id de metadata.json tiene que
-  # coincidir con el nombre del directorio.
+  # Plasma looks for user plasmoids here; the Id in metadata.json must match
+  # the directory name.
   xdg.dataFile."plasma/plasmoids/org.dotfiles.workspaces".source = ./workspaces;
 
-  # Script de KWin para Meta+Shift+N (mover ventana y seguirla). Igual que
-  # arriba, el directorio se llama como el Id de su metadata.json.
+  # KWin script for Meta+Shift+N (move the window and follow it). As above,
+  # the directory is named after the Id in its metadata.json.
   xdg.dataFile."kwin/scripts/followtodesktop".source = ./follow-to-desktop;
 
   programs.plasma = {
     enable = true;
 
     workspace = {
-      # "default" es Breeze, el estilo de Plasma que se pinta con el esquema
-      # de color activo — así el panel también sale de matugen. (breeze-dark
-      # lleva colores propios fijos.)
+      # "default" is Breeze, the Plasma style that paints itself with the
+      # active colour scheme — so the panel comes out of matugen too.
+      # (breeze-dark carries fixed colours of its own.)
       theme = "default";
       iconTheme = "Papirus-Dark";
       widgetStyle = "Klassy";
@@ -282,15 +286,15 @@ in
         theme = "breeze_cursors";
         size = 24;
       };
-      # wallpaper NO se declara: lo pone rice-theme (ver arriba).
-      # colorScheme NO se declara: lo aplica rice-theme, que es quien sabe
-      # cuándo hay que forzar la recarga.
+      # wallpaper is NOT declared: rice-theme sets it (see above).
+      # colorScheme is NOT declared: rice-theme applies it, as it is the one
+      # that knows when a reload has to be forced.
     };
 
-    # Reparto de Material 3: Google Sans Flex en la interfaz, Roboto Flex en
-    # el texto pequeño (y como sans-serif de fontconfig, en
-    # nix/system/desktop.nix). Los títulos de ventana van en Medium (500),
-    # el peso de "title" en la escala tipográfica de M3.
+    # Material 3 split: Google Sans Flex for the interface, Roboto Flex for
+    # small text (and as fontconfig's sans-serif, in nix/system/desktop.nix).
+    # Window titles are Medium (500), the weight of "title" in M3's type
+    # scale.
     fonts = {
       general = {
         family = "Google Sans Flex";
@@ -319,14 +323,14 @@ in
       };
     };
 
-    # us ⇄ es con Meta+Shift+Space (abajo).
+    # us ⇄ es with Meta+Shift+Space (below).
     input.keyboard.layouts = [
       { layout = "us"; }
       { layout = "es"; }
     ];
 
-    # Scroll natural (como en el móvil: arrastras el contenido). KWin lo
-    # guarda por dispositivo, así que va con su nombre e IDs
+    # Natural scrolling (as on a phone: you drag the content). KWin stores it
+    # per device, so it goes with the device's name and IDs
     # (/proc/bus/input/devices).
     input.touchpads = [
       {
@@ -341,9 +345,9 @@ in
       {
         location = "top";
         height = 40;
-        # Fijo siempre. Un panel flotante de Plasma 6 se "pega" al borde
-        # (pierde márgenes y redondeo) cuando una ventana lo toca, así que con
-        # tiling iría y vendría según el escritorio.
+        # Always fixed. A floating Plasma 6 panel "docks" to the edge (loses
+        # margins and rounding) when a window touches it, so with tiling it
+        # would come and go depending on the desktop.
         floating = false;
         widgets = [
           {
@@ -352,32 +356,32 @@ in
               sortAlphabetically = true;
             };
           }
-          # Puntos por escritorio (./workspaces, instalado abajo).
+          # Dots per desktop (./workspaces, installed below).
           "org.dotfiles.workspaces"
           {
             iconTasks = {
               launchers = [ ];
-              # Sin rellenar: si ocupa el hueco libre, los espaciadores no
-              # tienen sitio y el reloj deja de ir al centro.
+              # No fill: if it takes the free space, the spacers have no room
+              # and the clock stops being centred.
               appearance.fill = false;
             };
           }
-          # Dos espaciadores expansibles: Plasma reparte entre ellos de modo
-          # que lo que queda en medio cae en el centro exacto del panel, no
-          # en el centro del hueco.
+          # Two expanding spacers: Plasma splits between them so whatever sits
+          # in the middle lands at the exact centre of the panel, not the
+          # centre of the gap.
           { panelSpacer.expanding = true; }
           {
             digitalClock = {
               time.format = "24h";
-              # Plasma deja justo un espacio entre fecha y hora, así que el
-              # " -" literal del formato queda como "10/12/2026 - 14:30".
+              # Plasma leaves exactly one space between date and time, so the
+              # literal " -" in the format reads "10/12/2026 - 14:30".
               date.format.custom = "dd/MM/yyyy' -'";
-              # Fecha a la izquierda y hora a la derecha, en una sola línea.
+              # Date on the left and time on the right, on a single line.
               date.position = "besideTime";
-              # Con fuente fija el reloj deja de estirarse a toda la altura
-              # del panel (~19 pt en uno de 40 px); 16 pt lo achica un poco.
-              # weight va en la escala de Qt 6 (400 = Regular); el default
-              # del módulo (50) sale finísimo.
+              # With a fixed font the clock stops stretching to the panel's
+              # full height (~19 pt in a 40 px one); 16 pt shrinks it a bit.
+              # weight is on the Qt 6 scale (400 = Regular); the module's
+              # default (50) comes out hairline thin.
               font = {
                 family = "Google Sans Flex";
                 weight = 400;
@@ -387,10 +391,9 @@ in
           }
           { panelSpacer.expanding = true; }
           {
-            # reverseIconOrder espeja la bandeja entera: la flecha de iconos
-            # ocultos pasa a ser la primera por la izquierda (y el orden de
-            # los iconos se invierte con ella; no hay opción solo para la
-            # flecha).
+            # reverseIconOrder mirrors the whole tray: the hidden-icons arrow
+            # becomes the first one on the left (and the icon order flips with
+            # it; there is no option for the arrow alone).
             name = "org.kde.plasma.systemtray";
             config.General.reverseIconOrder = true;
           }
@@ -398,22 +401,22 @@ in
       }
     ];
 
-    # ── Energía ────────────────────────────────────────
-    # Nada de apagar pantalla ni suspender/hibernar por inactividad, ni
-    # bloqueado: -2 en TurnOffDisplayIdleTimeoutWhenLocked = "igual que
-    # desbloqueado" (sin él, KDE apaga la pantalla a los 60 s de bloquear).
-    # plasma-manager lo prohíbe junto a "never", por eso va a mano abajo.
+    # ── Power ──────────────────────────────────────────
+    # Never turn the screen off or suspend/hibernate on idle, not even when
+    # locked: -2 in TurnOffDisplayIdleTimeoutWhenLocked = "same as unlocked"
+    # (without it, KDE turns the screen off 60 s after locking).
+    # plasma-manager rejects it together with "never", so it is set by hand
+    # below.
     #
-    # Bloqueo: kscreenlocker tiene un único timeout, no uno por fuente de
-    # poder, así que son 30 min en ambas. No cuenta I/O ni agentes como
-    # actividad.
+    # Locking: kscreenlocker has a single timeout, not one per power source,
+    # so it is 30 min on both. I/O and agents do not count as activity.
     kscreenlocker = {
       autoLock = true;
       timeout = 30;
     };
 
-    # Tapa: suspende, salvo con un monitor externo conectado (entonces no hace
-    # nada y la imagen sigue en el HDMI).
+    # Lid: suspend, unless an external monitor is connected (then it does
+    # nothing and the picture stays on HDMI).
     powerdevil = {
       batteryLevels.lowLevel = 20;
 
@@ -425,8 +428,8 @@ in
         whenLaptopLidClosed = "sleep";
         inhibitLidActionWhenExternalMonitorConnected = true;
       };
-      # LowBattery es el perfil que KDE activa al bajar de lowLevel: igual
-      # que Battery pero en ahorro de energía.
+      # LowBattery is the profile KDE switches to below lowLevel: same as
+      # Battery but power-saving.
       battery = {
         powerProfile = "balanced";
         dimDisplay.idleTimeout = 300;
@@ -456,12 +459,12 @@ in
         number = 5;
         rows = 1;
       };
-      # Bajo tiling el borde de ventana sobra; Krohnkite pone sus huecos.
+      # Under tiling the window border is redundant; Krohnkite adds its gaps.
       borderlessMaximizedWindows = true;
     };
 
-    # Terminal por defecto de KDE: la que abre Dolphin/KRunner y la que usa
-    # KIO para las entradas .desktop con Terminal=true.
+    # KDE's default terminal: the one Dolphin/KRunner open and the one KIO
+    # uses for .desktop entries with Terminal=true.
     configFile.kdeglobals.General = {
       TerminalApplication = "ghostty";
       TerminalService = "com.mitchellh.ghostty.desktop";
@@ -471,18 +474,18 @@ in
     configFile.kwinrc = {
       Plugins.krohnkiteEnabled = true;
       Plugins.followtodesktopEnabled = true;
-      # 12 px: el margen entre paneles de M3 a escala 1.
+      # 12 px: M3's spacing between panes at scale 1.
       "Script-krohnkite" = {
         screenGapTop = 12;
         screenGapBottom = 12;
         screenGapLeft = 12;
         screenGapRight = 12;
         screenGapBetween = 12;
-        # Ventanas que no se embaldosan: el selector de wallpaper.
+        # Windows that are not tiled: the wallpaper picker.
         ignoreClass = wallpickerClass;
       };
-      # Sin bordes: con tiling los separan los huecos, y Klassy redondea la
-      # ventana entera.
+      # No borders: with tiling the gaps separate windows, and Klassy rounds
+      # the whole window.
       "org.kde.kdecoration2" = {
         BorderSize = "None";
         BorderSizeAuto = false;
@@ -490,31 +493,31 @@ in
     };
 
     # ── Klassy ─────────────────────────────────────────
-    # Claves de libbreezecommon/breezesettingsdata.kcfg y kstyle/breeze.kcfg
-    # en el repo de Klassy. Los colores salen del esquema activo (matugen).
+    # Keys from libbreezecommon/breezesettingsdata.kcfg and kstyle/breeze.kcfg
+    # in the Klassy repo. Colours come from the active scheme (matugen).
     configFile."klassy/klassyrc" = {
       Windeco = {
-        # Glifos de Material para cerrar/maximizar/minimizar, en botones
-        # circulares (los icon buttons de M3).
+        # Material glyphs for close/maximise/minimise, on circular buttons
+        # (M3's icon buttons).
         ButtonIconStyle = "StyleMaterial";
         ButtonShape = "ShapeSmallCircle";
-        # Esquinas de 12 px: "medium" en la escala de forma de M3.
+        # 12 px corners: "medium" on M3's shape scale.
         WindowCornerRadius = 12;
-        # M3 no usa líneas para separar la barra de título del contenido.
+        # M3 does not use lines to separate the title bar from the content.
         DrawTitleBarSeparator = false;
-        # Título como "title" de M3: a la izquierda y sin negrita (el peso
-        # Medium lo da la fuente de windowTitle).
+        # Title as M3's "title": left-aligned and not bold (the Medium weight
+        # comes from the windowTitle font).
         BoldTitle = false;
         TitleAlignment = "AlignLeft";
       };
       Style = {
-        # Botones, campos y marcos de las apps a 8 px ("small" de M3); los de
-        # la ventana (12) quedan demasiado redondos en controles pequeños.
+        # App buttons, fields and frames at 8 px (M3's "small"); the window's
+        # 12 is too round on small controls.
         FrameCornerRadius = "FCR_Custom";
         FrameCustomCornerRadius = 8;
       };
-      # Ghostty: decoración de Klassy (esquinas redondeadas) pero sin barra
-      # de título. Casa con el app-id de Wayland, com.mitchellh.ghostty.
+      # Ghostty: Klassy decoration (rounded corners) but no title bar.
+      # Matches the Wayland app-id, com.mitchellh.ghostty.
       "Windeco Exception 0" = {
         Enabled = true;
         ExceptionWindowPropertyType = 0; # ExceptionWindowClassName
@@ -524,19 +527,19 @@ in
       };
     };
 
-    # ── Lanzadores ──
+    # ── Launchers ──
     hotkeys.commands = {
       terminal = {
         name = "Terminal";
         key = "Meta+T";
-        # Ventana nueva en la instancia que ya corre (por D-Bus), siempre en
-        # ~. `ghostty` a secas también reutiliza la instancia, pero la ventana
-        # hereda el directorio de la última terminal enfocada
-        # (window-inherit-working-directory). Ctrl+Shift+N dentro de ghostty
-        # sí conserva esa herencia.
-        # Va en un script porque el Exec= del .desktop que genera
-        # plasma-manager no admite `~` ni `$` sin escapar; así $HOME se lee
-        # al ejecutarse, no al construir.
+        # A new window in the instance already running (over D-Bus), always
+        # in ~. Plain `ghostty` also reuses the instance, but the window
+        # inherits the directory of the last focused terminal
+        # (window-inherit-working-directory). Ctrl+Shift+N inside ghostty
+        # does keep that inheritance.
+        # It is a script because the Exec= of the .desktop file plasma-manager
+        # generates does not accept unescaped `~` or `$`; this way $HOME is
+        # read at run time, not at build time.
         command = toString (
           pkgs.writeShellScript "ghostty-home" ''
             exec ghostty +new-window --working-directory="$HOME"
@@ -544,58 +547,58 @@ in
         );
       };
       file-manager = {
-        name = "Gestor de archivos";
+        name = "File manager";
         key = "Meta+F";
         command = "ghostty -e yazi";
       };
       browser = {
-        name = "Navegador";
+        name = "Browser";
         key = "Meta+B";
         command = "brave-origin";
       };
       system-monitor = {
-        name = "Monitor del sistema";
+        name = "System monitor";
         key = "Meta+M";
         command = "ghostty -e btop";
       };
       wallpaper = {
-        name = "Cambiar wallpaper";
+        name = "Change wallpaper";
         key = "Meta+Shift+D";
-        command = "ghostty --gtk-single-instance=false --class=${wallpickerClass} --title=\"Cambiar wallpaper\" -e ${rice-wallpaper}/bin/rice-wallpaper";
+        command = "ghostty --gtk-single-instance=false --class=${wallpickerClass} --title=\"Change wallpaper\" -e ${rice-wallpaper}/bin/rice-wallpaper";
       };
       screenshot-full = {
-        name = "Pantallazo completo";
+        name = "Full screenshot";
         key = "Meta+S";
         command = "${rice-shot}/bin/rice-shot full";
       };
       screenshot-region = {
-        name = "Pantallazo de región";
+        name = "Region screenshot";
         key = "Meta+Shift+S";
         command = "${rice-shot}/bin/rice-shot region";
       };
       screenshot-edit = {
-        name = "Pantallazo de región y editar";
+        name = "Region screenshot and edit";
         key = "Meta+Ctrl+Shift+S";
         command = "${rice-shot}/bin/rice-shot edit";
       };
     };
 
-    # Spectacle trae Meta+Shift+S para abrirse (junto a Print); se lo quita
-    # para que sea el pantallazo de región de arriba.
+    # Spectacle ships Meta+Shift+S to open itself (next to Print); taken away
+    # so it is the region screenshot above.
     spectacle.shortcuts.launch = "Print";
 
-    # ── Atajos globales ───────────────────────────────
-    # Krohnkite trae por defecto Meta+T/M/F/Shift+F, que pisan los
-    # lanzadores de arriba; se mueven. Y unos cuantos atajos de KDE chocan
-    # con los de Krohnkite o con estos; se liberan. [ ] = "none" en kglobalshortcutsrc.
+    # ── Global shortcuts ──────────────────────────────
+    # Krohnkite defaults to Meta+T/M/F/Shift+F, which clash with the launchers
+    # above; they are moved. And a few KDE shortcuts collide with Krohnkite's
+    # or with these; they are freed. [ ] = "none" in kglobalshortcutsrc.
     shortcuts = {
       kwin = {
         KrohnkiteToggleFloat = "Meta+W";
         KrohnkiteFloatAll = "Meta+Shift+W";
         KrohnkiteTileLayout = [ ];
         KrohnkiteMonocleLayout = "Meta+Alt+M";
-        # Tiling on/off del escritorio actual: Floating ⇄ layout anterior (el
-        # parche de nix/system/desktop.nix). Cada escritorio guarda el suyo.
+        # Tiling on/off for the current desktop: Floating ⇄ previous layout
+        # (the patch in nix/system/desktop.nix). Each desktop keeps its own.
         KrohnkiteFloatingLayout = "Meta+Shift+T";
         KrohnkiteFocusLeft = [
           "Meta+H"
@@ -646,12 +649,12 @@ in
           "Meta+Ctrl+Up"
         ];
 
-        # Meta+flechas: quick tile de KWin, ahora foco de Krohnkite.
+        # Meta+arrows: KWin's quick tile, now Krohnkite's focus.
         "Window Quick Tile Left" = [ ];
         "Window Quick Tile Right" = [ ];
         "Window Quick Tile Top" = [ ];
         "Window Quick Tile Bottom" = [ ];
-        # Meta+Ctrl+flechas: cambio de escritorio, ahora resize.
+        # Meta+Ctrl+arrows: desktop switching, now resize.
         "Switch One Desktop to the Left" = [ ];
         "Switch One Desktop to the Right" = [ ];
 
@@ -661,7 +664,7 @@ in
         ];
         "Window Maximize" = "Meta+Shift+F";
         "Window Fullscreen" = "Meta+Ctrl+F";
-        # Meta+W (su sitio por defecto) es ahora el float de Krohnkite.
+        # Meta+W (its default spot) is now Krohnkite's float.
         Overview = "Meta+Tab";
 
         "Switch to Desktop 1" = "Meta+1";
@@ -670,10 +673,10 @@ in
         "Switch to Desktop 4" = "Meta+4";
         "Switch to Desktop 5" = "Meta+5";
 
-        # Meta+Shift+N: mueve la ventana activa al escritorio N y te lleva con
-        # ella. Lo hace el script ./follow-to-desktop (KWin no trae esa acción);
-        # va también la forma con símbolo (Meta+!) porque en Wayland, según la
-        # versión, KGlobalAccel ve Shift+1 como "!".
+        # Meta+Shift+N: moves the active window to desktop N and takes you
+        # with it. The ./follow-to-desktop script does it (KWin has no such
+        # action); the symbol form (Meta+!) is bound too because on Wayland,
+        # depending on the version, KGlobalAccel sees Shift+1 as "!".
         "Move Window and Follow to Desktop 1" = [
           "Meta+Shift+1"
           "Meta+!"
@@ -694,9 +697,9 @@ in
           "Meta+Shift+5"
           "Meta+%"
         ];
-        # Liberados a mano: plasma-manager no borra atajos que dejan de
-        # declararse, y si estos conservan Meta+Shift+N le ganan al script
-        # (moverían la ventana sin cambiar de escritorio).
+        # Freed by hand: plasma-manager does not remove shortcuts that stop
+        # being declared, and if these kept Meta+Shift+N they would beat the
+        # script (moving the window without switching desktop).
         "Window to Desktop 1" = [ ];
         "Window to Desktop 2" = [ ];
         "Window to Desktop 3" = [ ];
@@ -704,8 +707,8 @@ in
         "Window to Desktop 5" = [ ];
       };
 
-      # Meta+1..5 eran "activar entrada N de la barra de tareas"; Meta+Q y
-      # Meta+Tab, actividades.
+      # Meta+1..5 were "activate task manager entry N"; Meta+Q and Meta+Tab,
+      # activities.
       plasmashell = {
         "activate task manager entry 1" = [ ];
         "activate task manager entry 2" = [ ];
@@ -717,7 +720,7 @@ in
         "previous activity" = [ ];
       };
 
-      # Meta+Space: el lanzador.
+      # Meta+Space: the launcher.
       "services/org.kde.krunner.desktop"._launch = [
         "Meta+Space"
         "Alt+Space"
@@ -730,9 +733,9 @@ in
       "KDE Keyboard Layout Switcher"."Switch to Next Keyboard Layout" = "Meta+Shift+Space";
     };
 
-    # Último (prioridad 8) para que vaya después del apply_themes de
-    # plasma-manager. runAlways: rice-theme ya evita el trabajo si nada
-    # cambió, y así reaplica en cada login el wallpaper elegido.
+    # Last (priority 8) so it runs after plasma-manager's apply_themes.
+    # runAlways: rice-theme already skips the work when nothing changed, and
+    # this way the chosen wallpaper is re-applied on every login.
     startup.startupScript.rice-theme = {
       text = "${rice-theme}/bin/rice-theme";
       priority = 8;

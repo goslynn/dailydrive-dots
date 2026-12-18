@@ -2,7 +2,7 @@
     "KPlugin": {
         "Id": "org.dotfiles.workspaces",
         "Name": "Workspaces",
-        "Description": "Escritorios virtuales como puntos: acento el activo, tenue los vacíos",
+        "Description": "Virtual desktops as dots: the active one accented, empty ones dimmed",
         "Icon": "virtual-desktops",
         "Category": "Windows and Tasks",
         "License": "MIT",

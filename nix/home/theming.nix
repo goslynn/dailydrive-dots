@@ -1,17 +1,17 @@
-# gsettings/dconf — la mitad del theming que NO puede vivir en un dotfile.
+# gsettings/dconf — the half of the theming that can NOT live in a dotfile.
 #
-# dconf es una base de datos binaria en ~/.config/dconf/user, y es la fuente
-# que consulta xdg-desktop-portal-gtk para responder al portal Settings
-# (org.freedesktop.impl.portal.Settings). Es como se enteran del modo oscuro
-# las apps GTK4/libadwaita y algunas Electron.
+# dconf is a binary database in ~/.config/dconf/user, and it is the source
+# xdg-desktop-portal-gtk reads to answer the Settings portal
+# (org.freedesktop.impl.portal.Settings). That is how GTK4/libadwaita and some
+# Electron apps learn about dark mode.
 #
-# En Plasma, kde-gtk-config mantiene estas mismas claves por su cuenta al
-# cambiar algo en System Settings; declararlas aquí fija el punto de partida y
-# limpia los valores Catppuccin que dejó la época de Hyprland (home-manager no
-# borra claves, solo escribe las que declara). Tienen que coincidir con
+# On Plasma, kde-gtk-config keeps these same keys by itself when something
+# changes in System Settings; declaring them here sets the starting point and
+# clears the Catppuccin values left from the Hyprland days (home-manager does
+# not delete keys, it only writes the ones it declares). They must match
 # nix/home/plasma/default.nix.
 #
-# programs.dconf.enable está en nix/system/desktop.nix.
+# programs.dconf.enable is in nix/system/desktop.nix.
 _: {
   dconf.settings = {
     "org/gnome/desktop/interface" = {

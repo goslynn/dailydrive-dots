@@ -1,6 +1,6 @@
-# Gestor de discos extraíbles (plugins/mount.yazi).
-# Dentro del panel: m monta · u desmonta · e expulsa · l entra · q sale.
+# Removable drive manager (plugins/mount.yazi).
+# Inside the panel: m mounts · u unmounts · e ejects · l enters · q quits.
 [[mgr.prepend_keymap]]
 on = "M"
 run = "plugin mount"
-desc = "Montar / desmontar discos extraíbles"
+desc = "Mount / unmount removable drives"

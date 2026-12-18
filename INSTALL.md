@@ -1,61 +1,61 @@
-# Instalación limpia en NixOS
+# Clean install on NixOS
 
-Guía para levantar este entorno — KDE Plasma 6 + Krohnkite, colores de matugen —
-desde una máquina vacía. La rama `nixos` de este repo contiene tanto los
-dotfiles como la declaración del sistema.
+A guide to bringing this environment up — KDE Plasma 6 + Krohnkite, matugen
+colours — from an empty machine. This repo's `nixos` branch holds both the
+dotfiles and the system declaration.
 
-> Para el día a día una vez instalado, salta a [Operación diaria](#operación-diaria).
-> Para qué hace cada tecla y cómo se toca cada herramienta, sigue valiendo el
-> `README.md`.
+> For day-to-day use once installed, skip to [Daily operation](#daily-operation).
+> For what each key does and how each tool is changed, `README.md` still
+> applies.
 
 ---
 
-## Qué asume esta guía
+## What this guide assumes
 
-- Portátil AMD (Ryzen + iGPU Radeon), arranque **UEFI**.
-- Un disco que se va a **formatear entero**. Si necesitas conservar particiones,
-  adapta el paso 2 y no copies los comandos a ciegas.
-- Un solo usuario: `vgonz`.
-- Conexión a internet durante toda la instalación.
+- AMD laptop (Ryzen + Radeon iGPU), **UEFI** boot.
+- A disk that will be **wiped entirely**. If you need to keep partitions,
+  adapt step 2 and don't copy the commands blindly.
+- A single user: `vgonz`.
+- An internet connection for the whole install.
 
-Lo que **no** está en este repo y tendrás que traer de tus copias de seguridad:
+What is **not** in this repo and has to come from your backups:
 
-| Qué | Dónde va |
+| What | Where it goes |
 |---|---|
-| Galería de fondos | `~/Pictures/Wallpapers/` |
-| Claves SSH / GPG | `~/.ssh/`, `~/.gnupg/` |
-| Identidad de git (`user.name`, `user.email`) | `git config --global` |
+| Wallpaper gallery | `~/Pictures/Wallpapers/` |
+| SSH / GPG keys | `~/.ssh/`, `~/.gnupg/` |
+| git identity (`user.name`, `user.email`) | `git config --global` |
 
 ---
 
-## 1. Arrancar el instalador
+## 1. Boot the installer
 
-Descarga la ISO **minimal** de NixOS (`nixos-minimal-*-x86_64-linux.iso`) desde
-<https://nixos.org/download>, grábala en un USB y arranca desde ella.
+Download the NixOS **minimal** ISO (`nixos-minimal-*-x86_64-linux.iso`) from
+<https://nixos.org/download>, write it to a USB stick and boot from it.
 
-Ya dentro:
+Once inside:
 
 ```bash
-sudo -i                      # el instalador trabaja como root
+sudo -i                      # the installer works as root
 loadkeys us
 ```
 
-Red por cable: no hay nada que hacer. Por wifi:
+Wired network: nothing to do. Over Wi-Fi:
 
 ```bash
 systemctl start wpa_supplicant
 wpa_cli
-# > add_network / set_network 0 ssid "MiRed" / set_network 0 psk "clave"
+# > add_network / set_network 0 ssid "MyNetwork" / set_network 0 psk "password"
 # > enable_network 0 / quit
 ping -c3 nixos.org
 ```
 
 ---
 
-## 2. Particionar e instalar la base
+## 2. Partition and install the base
 
-Identifica el disco (`lsblk`). En lo que sigue se asume `/dev/nvme0n1`;
-**cámbialo por el tuyo** — estos comandos borran datos.
+Identify the disk (`lsblk`). What follows assumes `/dev/nvme0n1`;
+**replace it with yours** — these commands erase data.
 
 ```bash
 parted /dev/nvme0n1 -- mklabel gpt
@@ -71,31 +71,31 @@ mkdir -p /mnt/boot
 mount -o umask=077 /dev/disk/by-label/BOOT /mnt/boot
 ```
 
-Genera la configuración de hardware e instala una base mínima:
+Generate the hardware configuration and install a minimal base:
 
 ```bash
 nixos-generate-config --root /mnt
-nixos-install                 # pide la contraseña de root al terminar
+nixos-install                 # asks for the root password at the end
 reboot
 ```
 
-> Esto instala un NixOS pelado a propósito. La configuración real se aplica en
-> el paso 4, ya desde el sistema instalado, para que el `hardware-configuration.nix`
-> que genera `nixos-generate-config` sea el de esta máquina.
+> This installs a bare NixOS on purpose. The real configuration is applied in
+> step 4, from the installed system, so the `hardware-configuration.nix` that
+> `nixos-generate-config` produces is this machine's.
 
 ---
 
-## 3. Primer arranque: usuario y red
+## 3. First boot: user and network
 
-Entra como `root` con la contraseña que pusiste y crea tu usuario:
+Log in as `root` with the password you set and create your user:
 
 ```bash
 useradd -m -G wheel vgonz
 passwd vgonz
 ```
 
-Conecta a la red si hace falta (`nmtui` no está aún; usa `wpa_cli` como arriba),
-y entra como `vgonz`:
+Connect to the network if needed (`nmtui` isn't there yet; use `wpa_cli` as
+above), and switch to `vgonz`:
 
 ```bash
 su - vgonz
@@ -103,36 +103,37 @@ su - vgonz
 
 ---
 
-## 4. Aplicar esta configuración
+## 4. Apply this configuration
 
 ```bash
 nix-shell -p git --run 'git clone -b nixos https://github.com/goslynn/dailydrive-dots.git ~/.dotfiles'
 ~/.dotfiles/install.sh
 ```
 
-O de una sola vez:
+Or in one go:
 
 ```bash
 nix-shell -p curl --run 'curl -fsSL https://raw.githubusercontent.com/goslynn/dailydrive-dots/nixos/install.sh' | bash
 ```
 
-El script es **re-ejecutable**: si algo falla a mitad, arréglalo y vuelve a
-lanzarlo. Hace, en orden:
+The script is **re-runnable**: if something fails halfway, fix it and run it
+again. In order, it:
 
-| Paso | Qué hace | Cómo comprobarlo |
+| Step | What it does | How to check |
 |---|---|---|
-| 1 | Verifica NixOS, red y git | falla con un mensaje claro si no |
-| 2 | Clona el repo en `~/.dotfiles` | `git -C ~/.dotfiles log -1` |
-| 3 | Copia `/etc/nixos/hardware-configuration.nix` al repo | `git -C ~/.dotfiles status` lo muestra modificado |
-| 4 | `nixos-rebuild switch --flake ~/.dotfiles#laptop` | tarda; compila poco, casi todo viene de caché |
-| 5 | Crea `~/Pictures/Wallpapers` | — |
+| 1 | Checks NixOS, network and git | fails with a clear message if not |
+| 2 | Clones the repo into `~/.dotfiles` | `git -C ~/.dotfiles log -1` |
+| 3 | Copies `/etc/nixos/hardware-configuration.nix` into the repo | `git -C ~/.dotfiles status` shows it modified |
+| 4 | `nixos-rebuild switch --flake ~/.dotfiles#laptop` | takes a while; little is compiled, almost everything comes from the cache |
+| 5 | Creates `~/Pictures/Wallpapers` | — |
 
-> **Sobre el paso 3:** el `hardware-configuration.nix` del repo es un
-> *placeholder* que no describe ningún disco real. Existe solo para que el flake
-> evalúe antes de instalar nada. El script lo sustituye por el de tu máquina —
-> commitea ese cambio, pero no esperes que sirva en otro equipo.
+> **About step 3:** the repo's `hardware-configuration.nix` is a
+> *placeholder* that describes no real disk. It only exists so the flake
+> evaluates before anything is installed. The script replaces it with your
+> machine's — commit that change, but don't expect it to work on another
+> computer.
 
-Cuando termine: reinicia.
+When it finishes: reboot.
 
 ```bash
 sudo reboot
@@ -140,71 +141,77 @@ sudo reboot
 
 ---
 
-## 5. Después del primer login
+## 5. After the first login
 
-Te recibe **SDDM**. Elige la sesión *Plasma (Wayland)* y entra.
+**SDDM** greets you. Pick the *Plasma (Wayland)* session and log in.
 
-Queda una cosa manual: **restaura tus fondos** en `~/Pictures/Wallpapers/`. El
-primer wallpaper (y la paleta de matugen) sale de la imagen que nombra
-`wallpaper` en `nix/home/plasma/default.nix`; si no existe, `rice-theme` usa un
-color de respaldo. Luego elige el que quieras con Meta+Shift+D.
+One manual thing is left: **restore your wallpapers** into
+`~/Pictures/Wallpapers/`. The first wallpaper (and matugen's palette) comes
+from the image named by `wallpaper` in `nix/home/plasma/default.nix`; if it
+doesn't exist, `rice-theme` uses a fallback colour. Then pick whichever you
+like with Meta+Shift+D.
+
+Optionally, run `nix develop` once inside `~/.dotfiles` to install the git
+pre-commit hook with the repo rules (`nix/checks.nix`).
 
 ---
 
-## Operación diaria
+## Daily operation
 
-| Cambio | Cómo se aplica |
+| Change | How it is applied |
 |---|---|
-| Editar un config del repo (`nvim`, `zsh`, `yazi`, …) | Nada: son symlinks vivos a `~/.dotfiles` |
-| Cambiar el rice de KDE (atajos, panel, Krohnkite) | Editar `nix/home/plasma/default.nix` → `nixos-rebuild switch` |
-| Añadir o quitar un paquete | Editar `nix/home/packages.nix` o `nix/system/packages.nix` → `sudo nixos-rebuild switch --flake ~/.dotfiles#laptop` |
-| Cambiar algo del sistema (servicios, SDDM, Plasma) | Editar `nix/system/*.nix` → mismo `nixos-rebuild switch` |
-| Actualizar todo | `nix flake update --flake ~/.dotfiles && sudo nixos-rebuild switch --flake ~/.dotfiles#laptop` |
-| Probar sin activar | `sudo nixos-rebuild test --flake ~/.dotfiles#laptop` (no toca el bootloader) |
-| Deshacer | `sudo nixos-rebuild switch --rollback`, o elegir otra generación en el menú de arranque |
-| Limpiar generaciones viejas | Automático: `nix.gc` semanal, borra lo de más de 30 días |
+| Edit a config in the repo (`nvim`, `zsh`, `yazi`, …) | Nothing: they are live symlinks into `~/.dotfiles` |
+| Change the KDE rice (shortcuts, panel, Krohnkite) | Edit `nix/home/plasma/default.nix` → `nixos-rebuild switch` |
+| Add or remove a package | Edit `nix/home/packages.nix` or `nix/system/packages.nix` → `sudo nixos-rebuild switch --flake ~/.dotfiles#laptop` |
+| Change something system-wide (services, SDDM, Plasma) | Edit `nix/system/*.nix` → the same `nixos-rebuild switch` |
+| Update everything | `nix flake update --flake ~/.dotfiles && sudo nixos-rebuild switch --flake ~/.dotfiles#laptop` |
+| Try without making it permanent | `sudo nixos-rebuild test --flake ~/.dotfiles#laptop` (leaves the bootloader alone) |
+| Undo | `sudo nixos-rebuild switch --rollback`, or pick another generation in the boot menu |
+| Clean old generations | Automatic: weekly `nix.gc`, deletes anything older than 30 days |
 
-**Dónde tocar qué:**
+**Where to change what:**
 
 ```
-nix/hosts/laptop/     arranque, locale, usuario, ajustes de nix
-nix/system/desktop.nix    plasma, sddm, fuentes, dconf, zsh
+nix/hosts/laptop/         boot, locale, user, nix settings
+nix/system/desktop.nix    plasma, sddm, fonts, dconf, zsh
 nix/system/services.nix   pipewire, udisks2, bluetooth
-nix/system/packages.nix   paquetes del sistema
-nix/home/dotfiles.nix     los symlinks a ~/.dotfiles
-nix/home/packages.nix     paquetes del usuario
-nix/home/plasma/          el rice de KDE (plasma-manager) + matugen
+nix/system/packages.nix   system packages
+nix/home/dotfiles.nix     the symlinks into ~/.dotfiles
+nix/home/packages.nix     user packages
+nix/home/plasma/          the KDE rice (plasma-manager) + matugen
+nix/checks.nix            formatting, lints and repo rules
 ```
 
-### Por qué los dotfiles no viven en `/nix/store`
+### Why the dotfiles don't live in `/nix/store`
 
-`nix/home/dotfiles.nix` usa `mkOutOfStoreSymlink`, así que `~/.config/nvim`
-apunta a `~/.dotfiles/nvim/.config/nvim` y **no** a un symlink de solo lectura
-del store. Es a propósito: btop reescribe su `btop.conf` al salir, y lazy.nvim
-y `:LazyExtras` reescriben `lazy-lock.json` y `lazyvim.json`. Contra el store,
-todas esas escrituras fallarían.
+`nix/home/dotfiles.nix` uses `mkOutOfStoreSymlink`, so `~/.config/nvim`
+points at `~/.dotfiles/nvim/.config/nvim` and **not** at a read-only symlink
+into the store. That is on purpose: btop rewrites its `btop.conf` on exit,
+and lazy.nvim and `:LazyExtras` rewrite `lazy-lock.json` and `lazyvim.json`.
+Against the store, all those writes would fail.
 
-Dos consecuencias:
+Two consequences:
 
-- Esas escrituras caen **dentro del repo** y aparecen en `git status`. Eso es
-  lo esperado.
-- **`~/.dotfiles` es una dependencia del entorno.** Si borras o mueves el repo,
-  los configs quedan colgando. No lo muevas sin actualizar `dotfiles.nix`.
+- Those writes land **inside the repo** and show up in `git status`. That is
+  expected.
+- **`~/.dotfiles` is a dependency of the environment.** If you delete or move
+  the repo, the configs are left dangling. Don't move it without updating
+  `dotfiles.nix`.
 
 ---
 
 ## Troubleshooting
 
-**Me quedo sin entorno gráfico y no puedo entrar.**
-En el menú de arranque elige una generación anterior. Desde una TTY
-(`Ctrl+Alt+F2`), `sudo nixos-rebuild switch --rollback`.
+**No graphical environment and I can't log in.**
+Pick an earlier generation in the boot menu. From a TTY (`Ctrl+Alt+F2`),
+`sudo nixos-rebuild switch --rollback`.
 
-**El sonido se corta al usar el micrófono por Bluetooth.**
-Es el cambio de perfil A2DP → HSP/HFP de WirePlumber, no un fallo. Está dejado
-así a propósito; ver `CLAUDE.md` §8.
+**Sound drops out when using the microphone over Bluetooth.**
+It is WirePlumber's A2DP → HSP/HFP profile switch, not a fault. It is left
+that way on purpose; see the comment in `nix/system/services.nix`.
 
-**Un binario descargado a mano no arranca** (`No such file or directory` sobre
-un ejecutable que sí existe). Espera `/lib64/ld-linux-x86-64.so.2`, que en NixOS
-no existe. Usa el paquete de nixpkgs, o un `nix-shell`/devShell. `nix-ld`
-(`nix/system/gaming.nix`) cubre lo habitual; si falta una lib, se añade a
-`programs.nix-ld.libraries` ahí.
+**A hand-downloaded binary won't start** (`No such file or directory` on an
+executable that does exist). It expects `/lib64/ld-linux-x86-64.so.2`, which
+does not exist on NixOS. Use the nixpkgs package, or a `nix-shell`/devShell.
+`nix-ld` (`nix/system/gaming.nix`) covers the usual cases; if a lib is
+missing, add it to `programs.nix-ld.libraries` there.

@@ -1,5 +1,5 @@
-# btop — plantilla de matugen (nix/home/plasma/matugen/btop.theme).
-# La renderiza rice-theme en ~/.config/btop/themes/matugen.theme; no editar esa.
+# btop — matugen template (nix/home/plasma/matugen/btop.theme).
+# rice-theme renders it to ~/.config/btop/themes/matugen.theme; don't edit that one.
 
 theme[main_bg]="{{colors.surface.default.hex}}"
 theme[main_fg]="{{colors.on_surface.default.hex}}"

@@ -50,8 +50,8 @@ in
     "sioyek".source = link "sioyek/.config/sioyek";
     "ghostty".source = link "ghostty/.config/ghostty";
 
-    # Cómo lanza termfilechooser ghostty+yazi como selector de archivos. Qué
-    # backend atiende el FileChooser se decide en nix/system/desktop.nix.
+    # How termfilechooser launches ghostty+yazi as the file chooser. Which
+    # backend serves the FileChooser is decided in nix/system/desktop.nix.
     "xdg-desktop-portal-termfilechooser".source =
       link "xdg-misc/.config/xdg-desktop-portal-termfilechooser";
 

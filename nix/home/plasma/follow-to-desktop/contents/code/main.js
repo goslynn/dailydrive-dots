@@ -1,7 +1,7 @@
-// Meta+Shift+N: manda la ventana activa al escritorio N y cambia a ese
-// escritorio, de modo que la ventana y tú acabáis en el mismo sitio.
-// KWin solo trae "Window to Desktop N", que mueve la ventana pero te deja
-// donde estabas.
+// Meta+Shift+N: sends the active window to desktop N and switches to that
+// desktop, so the window and you end up in the same place.
+// KWin only ships "Window to Desktop N", which moves the window but leaves
+// you where you were.
 function moveAndFollow(n) {
     const desktop = workspace.desktops[n - 1];
     if (!desktop) return;
@@ -17,7 +17,7 @@ for (let i = 1; i <= 9; i++) {
     const n = i;
     registerShortcut(
         "Move Window and Follow to Desktop " + n,
-        "Mover ventana al escritorio " + n + " y seguirla",
+        "Move window to desktop " + n + " and follow it",
         "Meta+Shift+" + n,
         function () { moveAndFollow(n); }
     );

@@ -1,5 +1,5 @@
 -- Default colorscheme: navarasu/onedark.nvim (see onedark-navarasu.lua).
--- Catppuccin (Frappé) is still installed as part of LazyVim's core specs and
+-- Catppuccin (Frappe) is still installed as part of LazyVim's core specs and
 -- matches kitty/btop/yazi (see README "Theming"); switch back with
 -- colorscheme = "catppuccin-frappe".
 return {

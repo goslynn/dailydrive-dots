@@ -1,11 +1,11 @@
-# Google Sans Flex: la tipografía de Material 3 Expressive, publicada con
-# licencia OFL en google/fonts (no está en nixpkgs). Es una sola fuente
-# variable (ejes ROND, opsz, slnt, wdth, wght) que expone instancias con
-# nombre (Regular, Medium, Bold…), así que KDE y fontconfig la ven como una
-# familia normal "Google Sans Flex" y la variante Medium se pide por peso.
+# Google Sans Flex: Material 3 Expressive's typeface, published under the
+# OFL in google/fonts (not in nixpkgs). It is a single variable font (axes
+# ROND, opsz, slnt, wdth, wght) exposing named instances (Regular, Medium,
+# Bold…), so KDE and fontconfig see it as a normal "Google Sans Flex" family
+# and the Medium variant is requested by weight.
 #
-# Fijada a un commit de google/fonts; para actualizar, cambia `rev` y los
-# hashes (nix store prefetch-file --name GoogleSansFlex.ttf <url>).
+# Pinned to a google/fonts commit; to update, change `rev` and the hashes
+# (nix store prefetch-file --name GoogleSansFlex.ttf <url>).
 {
   lib,
   stdenvNoCC,

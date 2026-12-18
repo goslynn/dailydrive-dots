@@ -18,10 +18,10 @@
     fastfetch
 
     # ── Terminal ──
-    # Config en ghostty/.config/ghostty (sin decoración, fondo translúcido).
+    # Config in ghostty/.config/ghostty (no decoration, translucent background).
     ghostty
 
-    # Multiplexor de terminal para agentes (Claude Code y compañía).
+    # Terminal multiplexer for agents (Claude Code and friends).
     herdr
 
     # ── TUI apps with configs in this repo ──
@@ -68,12 +68,12 @@
     # The wrapper already appends --ozone-platform-hint=auto, which is why
     # Brave is a native Wayland client despite the flags file never being read.
     #
-    # --password-store=kwallet6 fija dónde guarda Brave su clave maestra
-    # ("Brave Safe Storage", con la que cifra contraseñas, cookies y
-    # tarjetas). Sin esto la elige según XDG_CURRENT_DESKTOP: al pasar de
-    # Hyprland (gnome-keyring) a Plasma (KWallet) creó una clave nueva, no
-    # pudo leer nada de lo anterior y borró las cookies. Fijado, un cambio de
-    # escritorio ya no lo mueve de llavero.
+    # --password-store=kwallet6 pins where Brave keeps its master key
+    # ("Brave Safe Storage", which encrypts passwords, cookies and cards).
+    # Without it Brave picks one from XDG_CURRENT_DESKTOP: moving from
+    # Hyprland (gnome-keyring) to Plasma (KWallet) it created a new key, could
+    # not read anything from before and wiped the cookies. Pinned, a desktop
+    # change no longer moves it to another keyring.
     (brave-origin.override {
       commandLineArgs = "--enable-features=WebRTCPipeWireCapturer --password-store=kwallet6";
     })

@@ -1,27 +1,26 @@
 #!/bin/sh
-# Instala un .AppImage: lo mueve a ~/Applications y genera su .desktop (+
-# icono) para que aparezca en el lanzador de KDE — que, como cualquier
-# lanzador freedesktop, solo lista lo que haya en
-# $XDG_DATA_HOME/applications (~/.local/share/applications).
+# Installs an .AppImage: moves it to ~/Applications and generates its
+# .desktop (+ icon) so it shows up in KDE's launcher — which, like any
+# freedesktop launcher, only lists what is in $XDG_DATA_HOME/applications
+# (~/.local/share/applications).
 #
-# Por qué un script manual y no un daemon (al estilo appimaged/
-# AppImageLauncher): instalar una AppImage es un evento raro, no algo que
-# valga la pena vigilar con un watcher de fondo: una herramienta que se
-# invoca a propósito.
+# Why a manual script and not a daemon (appimaged/AppImageLauncher style):
+# installing an AppImage is a rare event, not something worth watching with a
+# background watcher: a tool you invoke on purpose.
 #
-# Convención de rutas:
-#   ~/Applications/<archivo>.AppImage              binario final
-#   ~/.local/share/applications/<slug>.desktop     entrada del launcher
-#   ~/.local/share/icons/appimages/<slug>.<ext>    icono extraído
+# Path convention:
+#   ~/Applications/<file>.AppImage                 final binary
+#   ~/.local/share/applications/<slug>.desktop     launcher entry
+#   ~/.local/share/icons/appimages/<slug>.<ext>    extracted icon
 #
-# El spec de AppImage exige que el .desktop y el icono vivan en la raíz del
-# squashfs interno, extraíble con --appimage-extract. Si esa extracción falla
-# (binario corrupto, o no es un AppImage type-2) seguimos con metadata mínima
-# en vez de abortar: peor es nada en el launcher que un error aquí.
+# The AppImage spec requires the .desktop and the icon to live at the root of
+# the inner squashfs, extractable with --appimage-extract. If that extraction
+# fails (corrupt binary, or not a type-2 AppImage) we carry on with minimal
+# metadata instead of aborting: something in the launcher beats an error here.
 #
-# Exec NO lleva field code (%u/%U/%f/%F): el launcher de noctalia (el shell
-# anterior) descartaba la entrada entera si el Exec traía uno. KDE sí los
-# acepta; se mantiene así porque no hace falta.
+# Exec carries NO field code (%u/%U/%f/%F): noctalia's launcher (the previous
+# shell) dropped the whole entry if Exec had one. KDE does accept them; it
+# stays this way because none is needed.
 set -e
 
 APPDIR="$HOME/Applications"
@@ -29,7 +28,7 @@ DESKDIR="$HOME/.local/share/applications"
 ICONDIR="$HOME/.local/share/icons/appimages"
 
 usage() {
-    echo "uso: appimage-install <archivo.AppImage> [Nombre]" >&2
+    echo "usage: appimage-install <file.AppImage> [Name]" >&2
     exit 1
 }
 
@@ -98,4 +97,4 @@ command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$
 echo "-> $DEST"
 echo "-> $DESKTOP"
 [ "$ICON" = "application-x-executable" ] || echo "-> $ICON"
-[ "$EXTRACTED" = 1 ] || echo "aviso: no se pudo extraer metadata embebida; .desktop con datos mínimos" >&2
+[ "$EXTRACTED" = 1 ] || echo "warning: could not extract embedded metadata; .desktop has minimal data" >&2

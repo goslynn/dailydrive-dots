@@ -2,7 +2,7 @@
     "KPlugin": {
         "Id": "followtodesktop",
         "Name": "Follow to Desktop",
-        "Description": "Meta+Shift+N: mueve la ventana activa al escritorio N y cambia a él",
+        "Description": "Meta+Shift+N: move the active window to desktop N and switch to it",
         "Icon": "virtual-desktops",
         "License": "MIT",
         "Version": "1.0"
