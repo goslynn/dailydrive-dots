@@ -1,0 +1,3 @@
+# repeated_keys: modules here split `services.*`, `environment.*`… into
+# commented sections on purpose instead of nesting one big attrset.
+disabled = [ "repeated_keys" ]

@@ -15,16 +15,45 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
+
+    # Repo rules (formatting, lints, house rules). See nix/checks.nix.
+    treefmt-nix = {
+      url = "github:numtide/treefmt-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    git-hooks = {
+      url = "github:cachix/git-hooks.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
     {
+      self,
       nixpkgs,
       home-manager,
       plasma-manager,
+      treefmt-nix,
+      git-hooks,
       ...
     }@inputs:
+    let
+      pkgs = nixpkgs.legacyPackages.x86_64-linux;
+      repo = import ./nix/checks.nix {
+        inherit
+          pkgs
+          self
+          treefmt-nix
+          git-hooks
+          ;
+      };
+    in
     {
+      formatter.x86_64-linux = repo.formatter;
+      checks.x86_64-linux = repo.checks;
+      devShells.x86_64-linux.default = repo.devShell;
+      packages.x86_64-linux.lint = repo.lint;
+
       nixosConfigurations.laptop = nixpkgs.lib.nixosSystem {
         # No `system` argument on purpose. It is a legacy alias for
         # nixpkgs.hostPlatform, which hardware-configuration.nix already sets —

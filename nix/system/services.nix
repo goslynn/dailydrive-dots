@@ -3,8 +3,7 @@
 # NetworkManager, bluetooth, upower and power-profiles-daemon are turned on in
 # ./desktop.nix, next to the Plasma applets that use them. What is left here
 # is audio, removable media, containers, and the deliberate omissions.
-{ pkgs, ... }:
-{
+_: {
   # ── Audio ────────────────────────────────────────────
   # No WirePlumber configuration on purpose. WirePlumber's default is to keep
   # A2DP for playback and switch to HSP/HFP when an app opens the mic; on the

@@ -56,22 +56,12 @@ let
   # Material 3 "content": sigue de cerca el color dominante de la imagen.
   matugenArgs = "-m dark -t scheme-content";
 
+  seeds = import ./matugen/seeds.nix;
+
   matugenConfig = (pkgs.formats.toml { }).generate "matugen-config.toml" {
     config = {
-      # Solo se usa si la imagen no da un color aprovechable.
-      fallback_color = "#8caaee";
-
-      # Colores semánticos que M3 no trae. matugen los armoniza hacia el color
-      # fuente y genera <nombre>, <nombre>_container, on_<nombre>… Los tonos
-      # base son los de One Dark, el tema de nvim.
-      custom_colors = {
-        red = "#e06c75";
-        green = "#98c379";
-        yellow = "#e5c07b";
-        blue = "#61afef";
-        magenta = "#c678dd";
-        cyan = "#56b6c2";
-      };
+      fallback_color = seeds.fallback;
+      custom_colors = seeds.custom;
     };
 
     templates = {
@@ -139,7 +129,7 @@ let
         matugen image "$wall" -c ${matugenConfig} ${matugenArgs} --source-color-index 0 -q
       else
         echo "rice-theme: no encuentro $wall, uso el color de respaldo" >&2
-        matugen color hex "#8caaee" -c ${matugenConfig} ${matugenArgs} -q
+        matugen color hex "${seeds.fallback}" -c ${matugenConfig} ${matugenArgs} -q
       fi
 
       after="$(sha256sum "$scheme")"

@@ -12,8 +12,7 @@
 # nix/home/plasma/default.nix.
 #
 # programs.dconf.enable está en nix/system/desktop.nix.
-{ ... }:
-{
+_: {
   dconf.settings = {
     "org/gnome/desktop/interface" = {
       color-scheme = "prefer-dark";

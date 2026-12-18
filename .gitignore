@@ -12,3 +12,6 @@ result
 # Rendered by matugen (rice-theme) from nix/home/plasma/matugen/
 btop/.config/btop/themes/matugen.theme
 yazi/.config/yazi/flavors/matugen.yazi/
+
+# Linked by `nix develop` (git-hooks.nix) into the store; see nix/checks.nix
+.pre-commit-config.yaml

@@ -17,10 +17,6 @@ REPO_BRANCH="${REPO_BRANCH:-nixos}"
 DOTFILES="${DOTFILES:-$HOME/.dotfiles}"
 HOST="${HOST:-laptop}"
 
-# Flakes are not enabled yet on a stock install; this config turns them on, but
-# the very first build has to ask for them on the command line.
-NIX_FLAGS=(--extra-experimental-features 'nix-command flakes')
-
 BOLD=$'\033[1m'; RED=$'\033[31m'; GREEN=$'\033[32m'; YELLOW=$'\033[33m'; RESET=$'\033[0m'
 step() { printf '\n%s==>%s %s%s\n' "$BOLD$GREEN" "$RESET" "$BOLD" "$*$RESET"; }
 info() { printf '    %s\n' "$*"; }
@@ -78,11 +74,15 @@ fi
 # ── 4. Build the system ──────────────────────────────
 step "Building and activating the system (this takes a while the first time)"
 info "sudo nixos-rebuild switch --flake $DOTFILES#$HOST"
-sudo nixos-rebuild switch --flake "$DOTFILES#$HOST" --option experminetal-features "nix-command flakes"
+# Flakes are not enabled yet on a stock install; this config turns them on,
+# but the very first build has to ask for them itself. nixos-rebuild-ng takes
+# nix options only after the subcommand, hence --option at the end.
+sudo nixos-rebuild switch --flake "$DOTFILES#$HOST" --option experimental-features "nix-command flakes"
 
 # ── 5. User content ──────────────────────────────────
 step "Preparing directories for content that is not in this repo"
 mkdir -p "$HOME/Pictures/Wallpapers"
+# shellcheck disable=SC2088 # a literal ~ is what the user should read
 info "~/Pictures/Wallpapers — restore your gallery here from backup."
 
 # ── 6. What is left to do by hand ────────────────────

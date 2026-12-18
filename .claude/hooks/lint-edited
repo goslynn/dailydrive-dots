@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# PostToolUse hook: run the repo's pre-commit hooks (nix/checks.nix) on the
+# file Claude just wrote. Exit 2 sends the output back to Claude so it fixes
+# the problem in the same turn; formatters may have rewritten the file.
+#
+# The linter is built once into .git/claude-lint (a GC root) and rebuilt
+# only when the rules change, so a run costs well under a second.
+set -uo pipefail
+
+repo="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}"
+file="$(jq -r '.tool_input.file_path // empty')"
+
+case "$file" in
+  "$repo"/*) ;;
+  *) exit 0 ;;
+esac
+[ -f "$file" ] || exit 0
+cd "$repo" || exit 0
+
+# Nix only sees files git knows about.
+git ls-files --error-unmatch -- "$file" >/dev/null 2>&1 || git add -N -- "$file"
+
+lint="$repo/.git/claude-lint"
+stale=0
+[ -e "$lint" ] || stale=1
+for rule in flake.nix flake.lock nix/checks.nix statix.toml; do
+  [ "$rule" -nt "$lint" ] && stale=1
+done
+if [ "$stale" = 1 ]; then
+  nix build --quiet -o "$lint" "$repo#lint" 2>&1 | grep -v '^warning: Git tree' >&2 || true
+  touch -h "$lint"
+fi
+[ -x "$lint/bin/lint" ] || {
+  echo "lint-edited: could not build .#lint" >&2
+  exit 0
+}
+
+if ! out="$("$lint/bin/lint" "${file#"$repo"/}" 2>&1)"; then
+  printf '%s\n' "$out" | grep -v -E '(Passed|Skipped)$|^\[INFO\]' >&2
+  echo "lint-edited: fix the above in ${file#"$repo"/} (formatters may have rewritten it; re-read before editing)" >&2
+  exit 2
+fi
+exit 0
