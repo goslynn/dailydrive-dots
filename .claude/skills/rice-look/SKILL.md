@@ -16,13 +16,26 @@ declaration landed; a screenshot only adds whether it *looks* right.
 
 ## Level 1 — isolated session (default for anything visual)
 
-A throwaway KWin session that doesn't touch the user's desktop: run the app
-or plasmoid there and screenshot it. Through the kwin-mcp MCP server
-(`session_start`, launch, `screenshot`, `session_stop`). Use it for
-plasmoids (`plasmoidviewer -a <package-dir>`), KWin scripts, app themes.
+The `kwin` MCP server (kwin-mcp, `nix/home/claude.nix`) runs a throwaway
+`kwin_wayland --virtual` with its own D-Bus and its own `XDG_RUNTIME_DIR`
+(`$XDG_RUNTIME_DIR/kwin-mcp`): nothing in it can reach the user's desktop.
 
-What it cannot show: the user's real panel, wallpaper and window layout —
-those need level 2.
+```
+session_start {screen_width: 1280, screen_height: 720}
+launch_app   {command: "plasmoidviewer -a /home/vgonz/.dotfiles/nix/home/plasma/workspaces -f horizontal -l topedge -s 600x80"}
+list_windows / accessibility_tree / find_ui_elements   # structure first
+screenshot   {}                                         # comes back as an image
+mouse_click / keyboard_key …                            # input goes through KWin EIS
+session_stop {}
+```
+
+`launch_app` returns an app log path: QML and script errors land there.
+Use it for plasmoids, KWin scripts (`dbus_call` into the session's KWin),
+app behaviour and layout.
+
+What it cannot show: the session has its own KDE config, so it looks like
+stock Breeze (light), not the matugen theme; and there is no real panel,
+wallpaper or window layout. Colours and the final look need level 2.
 
 ## Level 2 — live desktop (ask first, every time)
 
@@ -36,7 +49,14 @@ go-ahead. Then:
 .claude/skills/rice-look/scripts/shot full                 # everything
 ```
 
-It prints a PNG path under `$XDG_RUNTIME_DIR/rice-look` (private tmpfs,
+For live *interaction* (clicks, typing) or structure on the real desktop,
+kwin-mcp's `session_connect` — the wayland display must be an absolute path
+because the server runs with its own runtime dir:
+`{wayland_display: "/run/user/1000/<$WAYLAND_DISPLAY>", dbus_address:
+"unix:path=/run/user/1000/bus"}` (the display is `wayland-1` today; check
+`echo $WAYLAND_DISPLAY`). Same rule: ask first, `session_stop` when done.
+
+`shot` prints a PNG path under `$XDG_RUNTIME_DIR/rice-look` (private tmpfs,
 gone at logout); Read that path to see it. Coordinates are logical (as KWin
 and `kdotool` report them); the script converts to pixels. Prefer `window` or
 `area` over `full` — less of the user's screen, fewer tokens. The panel is the

@@ -16,6 +16,21 @@
 # MCP servers end up in a plugin the module synthesizes ("hm"), so their tools
 # are namespaced mcp__plugin_hm_<server>__<tool>.
 { pkgs, ... }:
+let
+  # kwin-mcp's virtual session gets a private D-Bus but shares
+  # XDG_RUNTIME_DIR with the real session, so services it D-Bus-activates
+  # there collide with the host's: its xdg-document-portal took over
+  # $XDG_RUNTIME_DIR/doc and the host's one died. A runtime dir of its own
+  # keeps every socket and mount of the virtual session apart. The host bus
+  # is unaffected (DBUS_SESSION_BUS_ADDRESS is an absolute path); for
+  # session_connect, pass wayland_display as an absolute path.
+  kwin-mcp-isolated = pkgs.writeShellScript "kwin-mcp-isolated" ''
+    runtime="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/kwin-mcp"
+    mkdir -p -m 700 "$runtime"
+    export XDG_RUNTIME_DIR="$runtime"
+    exec ${pkgs.callPackage ../pkgs/kwin-mcp.nix { }}/bin/kwin-mcp "$@"
+  '';
+in
 {
   programs.claude-code = {
     enable = true;
@@ -36,6 +51,19 @@
       # skill).
       nixos = {
         command = "${pkgs.mcp-nixos}/bin/mcp-nixos";
+      };
+
+      # GUI automation on Plasma (nix/pkgs/kwin-mcp.nix). session_start, the
+      # default, is an isolated virtual KWin; session_connect drives the real
+      # desktop and is only used after asking (CLAUDE.md). Screenshots come
+      # back as images in the tool result, capped at 1600 px.
+      kwin = {
+        command = toString kwin-mcp-isolated;
+        args = [
+          "--screenshot-images"
+          "--screenshot-max-edge"
+          "1600"
+        ];
       };
     };
   };
