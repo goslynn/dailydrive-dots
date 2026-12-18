@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Find out which config keys a change in System Settings (or any KDE GUI)
+# wrote, so it can be declared in plasma-manager instead of clicked.
+#
+#   kde-rc-diff snap     snapshot ~/.config/*rc and kdeglobals
+#   ...change something in the GUI...
+#   kde-rc-diff diff     unified diff against the snapshot
+#
+# The snapshot lives in $XDG_RUNTIME_DIR (private tmpfs). For a full
+# translation of current state into Nix there is also plasma-manager's
+# rc2nix: `nix run github:nix-community/plasma-manager`.
+set -euo pipefail
+
+snap="${XDG_RUNTIME_DIR:-/tmp}/kde-rc-snap"
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+
+files() {
+  find "$cfg" -maxdepth 1 -type f \( -name '*rc' -o -name kdeglobals \) -printf '%f\n' | sort
+}
+
+case "${1:-}" in
+  snap)
+    rm -rf "$snap"
+    mkdir -p "$snap"
+    chmod 700 "$snap"
+    files | while read -r f; do cp -p "$cfg/$f" "$snap/$f"; done
+    echo "snapshot: $(files | wc -l) files in $snap"
+    ;;
+  diff)
+    [ -d "$snap" ] || {
+      echo "no snapshot, run: kde-rc-diff snap" >&2
+      exit 1
+    }
+    files | while read -r f; do
+      if [ -f "$snap/$f" ]; then
+        diff -u --label "a/$f" --label "b/$f" "$snap/$f" "$cfg/$f" || true
+      else
+        echo "new file: $f"
+      fi
+    done
+    ;;
+  *)
+    sed -n '2,12p' "$0" >&2
+    exit 2
+    ;;
+esac

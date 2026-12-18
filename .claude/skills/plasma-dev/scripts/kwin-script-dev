@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Hot-reload a KWin script straight from its source directory in the repo,
+# without a rebuild: unload whatever is running under the script's Id, load
+# the repo copy under the same Id, start it, and show what it printed.
+#
+#   kwin-script-dev <script-dir>          reload from the repo
+#   kwin-script-dev --restore <id>        unload the dev copy; the installed
+#                                         one comes back on the next
+#                                         `qdbus org.kde.KWin /KWin reconfigure`
+#
+# <script-dir> is the package root (has metadata.json and contents/code/).
+# print() in the script lands in the user journal as "js: ...".
+set -euo pipefail
+
+qd() { qdbus org.kde.KWin /Scripting "$@"; }
+
+if [ "${1:-}" = "--restore" ]; then
+  id="${2:?id}"
+  qd org.kde.kwin.Scripting.unloadScript "$id" >/dev/null || true
+  qdbus org.kde.KWin /KWin org.kde.KWin.reconfigure
+  sleep 1
+  echo "loaded: $(qd org.kde.kwin.Scripting.isScriptLoaded "$id")"
+  exit 0
+fi
+
+dir="$(realpath -e "${1:?script dir}")"
+id="$(jq -r .KPlugin.Id "$dir/metadata.json")"
+main="$dir/contents/$(jq -r '."X-Plasma-MainScript"' "$dir/metadata.json")"
+api="$(jq -r '."X-Plasma-API" // "javascript"' "$dir/metadata.json")"
+
+since="$(date '+%Y-%m-%d %H:%M:%S')"
+qd org.kde.kwin.Scripting.unloadScript "$id" >/dev/null || true
+if [ "$api" = declarativescript ]; then
+  qd org.kde.kwin.Scripting.loadDeclarativeScript "$main" "$id" >/dev/null
+else
+  qd org.kde.kwin.Scripting.loadScript "$main" "$id" >/dev/null
+fi
+qd org.kde.kwin.Scripting.start
+sleep 1
+
+echo "loaded: $(qd org.kde.kwin.Scripting.isScriptLoaded "$id") ($id from $main)"
+journalctl --user --no-pager --since "$since" _COMM=kwin_wayland -o cat |
+  grep -E "js:|$id|\.js:[0-9]+" || echo "(no script output)"

@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Build this flake's home-manager generation for vgonz and activate it as the
+# user — no sudo. Same environment the system's home-manager-vgonz.service
+# uses (see `systemctl cat home-manager-vgonz`).
+#
+# It behaves like `nixos-rebuild test` for the home half: the next boot runs
+# home-manager-vgonz.service again with the generation baked into
+# /run/current-system, which reverts this one. Only `nixos-rebuild switch`
+# makes it permanent.
+#
+# home.packages do NOT follow: with useUserPackages they live in
+# /etc/profiles/per-user/vgonz, which only a system activation rebuilds. The
+# script says so when that is the case.
+#
+#   hm-apply            build, show the diff, activate
+#   hm-apply --dry      build and show the diff only
+set -euo pipefail
+
+flake="${DOTFILES:-$HOME/.dotfiles}"
+attr="nixosConfigurations.laptop.config.home-manager.users.vgonz.home.activationPackage"
+current="${XDG_STATE_HOME:-$HOME/.local/state}/home-manager/gcroots/current-home"
+
+gen="$(nix build --no-link --print-out-paths "$flake#$attr")"
+echo "generation: $gen"
+
+packages_note() {
+  local homepath
+  homepath="$(readlink -f "$gen/home-path")"
+  if ! nix-store -q --references "$(readlink -f /etc/profiles/per-user/vgonz)" | grep -qxF "$homepath"; then
+    echo
+    echo "NOTE: home.packages differ from the system profile. Configs are active,"
+    echo "but new binaries reach PATH only after \`nixos-rebuild test\`."
+    echo "Until then, run them from: $homepath/bin"
+  fi
+}
+
+if [ -e "$current" ] && [ "$(readlink -f "$current")" = "$gen" ]; then
+  echo "already active"
+  packages_note
+  exit 0
+fi
+
+[ -e "$current" ] && { nix run nixpkgs#nvd -- diff "$current" "$gen" || true; }
+
+[ "${1:-}" = "--dry" ] && exit 0
+
+HOME_MANAGER_BACKUP_EXT=hm-bak \
+  HOME_MANAGER_BACKUP_OVERWRITE=1 \
+  QT_QPA_PLATFORM=offscreen \
+  "$gen/activate" --driver-version 1
+
+packages_note

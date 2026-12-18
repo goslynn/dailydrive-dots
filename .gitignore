@@ -1,5 +1,6 @@
-.claude
-CLAUDE.md
+# Claude Code: .claude/ (skills, hooks) and CLAUDE.md are versioned; only
+# the per-machine overrides stay out.
+.claude/settings.local.json
 
 # zsh plugins are auto-cloned at shell startup (see zsh/.config/zsh/plugins.zsh)
 zsh/.config/zsh/plugins/

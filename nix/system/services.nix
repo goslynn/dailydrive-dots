@@ -11,7 +11,7 @@
   # Arctis Nova Pro that switch is abrupt and can sound like audio dropped out.
   # The behaviour is kept anyway — losing quality while talking beats losing
   # the mic. Setting bluetooth.autoswitch-to-headset-profile = false was tried
-  # and rejected. See CLAUDE.md §8.
+  # and rejected.
   services.pulseaudio.enable = false;
   security.rtkit.enable = true;
   services.pipewire = {

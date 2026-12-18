@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Look up a home-manager option as THIS flake evaluates it — includes
+# plasma-manager and every other module imported here, which mcp-nixos does
+# not know about.
+#
+#   hm-opt programs.plasma.kwin          list the children of a namespace
+#   hm-opt programs.plasma.kwin.borderlessMaximizedWindows
+#                                        type, default and description
+set -euo pipefail
+
+flake="$(realpath "${DOTFILES:-$HOME/.dotfiles}")"
+path="${1:?option path, e.g. programs.plasma.panels}"
+
+nix eval --impure --raw --expr "
+  let
+    f = builtins.getFlake \"$flake\";
+    lib = f.inputs.nixpkgs.lib;
+    opts = f.nixosConfigurations.laptop.options.home-manager.users.type.getSubOptions [ ];
+    node = lib.attrByPath (lib.splitString \".\" \"$path\") null opts;
+    text = d: if builtins.isAttrs d then d.text or \"\" else toString d;
+    show = o: lib.concatStringsSep \"\n\" [
+      \"type:    \${o.type.description or \"?\"}\"
+      \"default: \${if o ? defaultText then text o.defaultText
+                   else if o ? default then builtins.toJSON o.default else \"(none)\"}\"
+      \"\"
+      (text (o.description or \"\"))
+    ];
+  in
+    if node == null then \"no such option: $path\"
+    else if (node._type or null) == \"option\" then show node
+    else lib.concatStringsSep \"\n\" (builtins.attrNames node)
+" 2>&1 | grep -v -E "^warning: Git tree|^evaluation warning"
+echo

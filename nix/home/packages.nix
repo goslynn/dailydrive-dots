@@ -88,7 +88,14 @@
     go
     pnpm
     fnm
-    claude-code
+    # claude-code: installed by programs.claude-code (claude.nix)
+
+    # ── Ricing verification (.claude/skills in this repo) ──
+    nvd # what a build changes vs. the running generation
+    kdotool # list/query KWin windows from a shell (no input injection)
+    imagemagick # shrink screenshots before an agent reads them
+    kdePackages.plasma-sdk # plasmoidviewer: run a plasmoid outside the panel
+    kdePackages.ksshaskpass # sudo -A password dialog, fallback to run0
     github-cli
     lazygit
     zed-editor-fhs
