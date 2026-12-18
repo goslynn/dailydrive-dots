@@ -122,8 +122,9 @@
     # nix/system/services.nix, not from here.
     lazydocker
 
-    #lsp
-    nil
+    # Nix LSP for nvim (nvim/.config/nvim/lua/plugins/nix.lua): evaluates
+    # this flake for option completion, unlike nil.
+    nixd
 
     # Tools
     obsidian

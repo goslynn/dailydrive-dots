@@ -230,8 +230,9 @@ lua/plugins/
 
 **What comes from where.** Nix (`nix/home/packages.nix`) provides the editor
 and what LazyVim shells out to: `neovim`, `tree-sitter`, `ripgrep`, `fd`,
-`lazygit`, the toolchains, and the LSPs that don't work from Mason (`nil`,
-`marksman`, `statix`, `nixfmt`). The remaining LSPs/DAPs/linters/formatters
+`lazygit`, the toolchains, and the LSPs that don't work from Mason (`nixd`,
+`marksman`, `statix`, `nixfmt`). nixd evaluates this flake, so it completes
+the real NixOS / home-manager / plasma-manager options. The remaining LSPs/DAPs/linters/formatters
 are installed by **Mason** into `~/.local/share/nvim/mason` and run thanks to
 nix-ld. If one fails to start (`:LspInfo`, `:Mason`), it moves to Nix and is
 marked `mason = false` in `lua/plugins/nix.lua`.

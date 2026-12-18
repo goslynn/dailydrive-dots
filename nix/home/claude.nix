@@ -15,7 +15,7 @@
 #
 # MCP servers end up in a plugin the module synthesizes ("hm"), so their tools
 # are namespaced mcp__plugin_hm_<server>__<tool>.
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 let
   # kwin-mcp's virtual session gets a private D-Bus but shares
   # XDG_RUNTIME_DIR with the real session, so services it D-Bus-activates
@@ -30,6 +30,18 @@ let
     export XDG_RUNTIME_DIR="$runtime"
     exec ${pkgs.callPackage ../pkgs/kwin-mcp.nix { }}/bin/kwin-mcp "$@"
   '';
+
+  # nixd evaluates this flake for option completion and diagnostics — the
+  # same sources as nvim's (nvim/.config/nvim/lua/plugins/nix.lua).
+  flake = ''builtins.getFlake "${config.home.homeDirectory}/.dotfiles"'';
+  laptop = "(${flake}).nixosConfigurations.laptop";
+  nixdSettings.nixd = {
+    nixpkgs.expr = "import (${flake}).inputs.nixpkgs { }";
+    options = {
+      nixos.expr = "${laptop}.options";
+      home_manager.expr = "${laptop}.options.home-manager.users.type.getSubOptions [ ]";
+    };
+  };
 in
 {
   programs.claude-code = {
@@ -42,6 +54,16 @@ in
       theme = "auto";
       agentPushNotifEnabled = true;
       skipDangerousModePermissionPrompt = true;
+    };
+
+    # Diagnostics after each .nix edit (only when there is something to
+    # report) and option lookups, from the same flake evaluation a rebuild
+    # does.
+    lspServers.nixd = {
+      command = "${pkgs.nixd}/bin/nixd";
+      extensionToLanguage.".nix" = "nix";
+      settings = nixdSettings;
+      initializationOptions = nixdSettings;
     };
 
     mcpServers = {
